@@ -412,11 +412,13 @@ namespace OrderInsight.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("OrderDate");
-
                     b.HasIndex("OrderStatus");
 
                     b.HasIndex("ProductId");
+
+                    b.HasIndex("OrderDate", "OrderStatus");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("OrderDate", "OrderStatus"), new[] { "CustomerId" });
 
                     b.ToTable("Orders");
                 });

@@ -27,7 +27,16 @@ namespace OrderInsight.Context
 
             // Not: Dashboard'daki sorguların neredeyse hepsi OrderDate'e göre filtreliyor (bugün, son 7 gün, son 6 ay...).
             // Yüz binlerce satırda index olmadan her sorgu tüm tabloyu tarıyordu, o yüzden OrderDate'e index ekledim.
-            modelBuilder.Entity<Order>().HasIndex(x => x.OrderDate);
+            //
+            // Sonradan: Sadece OrderDate index'i yetmedi. "Şu tarih aralığındaki siparişleri duruma göre say" sorgusunda
+            // SQL Server tarihe göre satırları bulduktan sonra her satırın durumunu okumak için tabloya tek tek geri dönüyordu
+            // (key lookup) ve sorgu 30 saniyede bitmeyip zaman aşımına düşüyordu. Durumu da index'e ekledim;
+            // artık bu sorguların cevabı tabloya hiç gitmeden doğrudan index'ten okunuyor (covering index).
+            // CustomerId'yi de index'e dahil ettim (INCLUDE): haritadaki ülke karşılaştırması ve aylık müşteri sayıları
+            // tarih aralığındaki siparişlerin müşterisine bakıyor, onlar da tabloya gitmeden cevaplanıyor.
+            modelBuilder.Entity<Order>()
+                .HasIndex(x => new { x.OrderDate, x.OrderStatus })
+                .IncludeProperties(x => x.CustomerId);
 
             // Not: Durum ve ödeme yöntemi kısa metinler. nvarchar(max) kalınca index'e dahil edilemiyor,
             // uzunluk verince hem tablo küçülüyor hem de gruplama sorguları rahatlıyor.

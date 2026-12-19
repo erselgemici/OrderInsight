@@ -35,7 +35,15 @@ builder.Services.AddDbContext<OrderInsightContext>(options =>
 {
     // Not: Toplu kayıt eklerken (ilk açılıştaki veri üretimi) EF her komuta daha fazla satır koysun diye
     // MaxBatchSize verdim. Varsayılan değerle yüz binlerce sipariş çok daha uzun sürüyordu.
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sql => sql.MaxBatchSize(200));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sql =>
+    {
+        sql.MaxBatchSize(200);
+
+        // Not: Varsayılan sorgu süresi 30 saniye. Uygulama yeni açıldığında veritabanının belleği boş olduğu için
+        // ilk ağır sorgular yavaş bir diskte bu süreyi aşıp hata verebiliyordu. Süreyi 2 dakikaya çıkardım;
+        // sayfa geç açılsa bile hata vermesinden iyidir.
+        sql.CommandTimeout(120);
+    });
 });
 
 // Not: Kullanıcı ve rol yönetimi için ASP.NET Core Identity. Şifreler veritabanında açık değil, özet (hash) olarak tutuluyor.
