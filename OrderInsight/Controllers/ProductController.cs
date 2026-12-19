@@ -63,6 +63,7 @@ namespace OrderInsight.Controllers
             return RedirectToAction("ProductList");
         }
 
+        [HttpPost]
         public IActionResult DeleteProduct(int id)
         {
             var value = _context.Products.Find(id);

@@ -109,18 +109,31 @@ namespace OrderInsight.Controllers
             return View(forecasts);
         }
 
-        public IActionResult GermanyCitiesForecast()
+        // Not: Bu sayfa önce sadece Almanya için yazılmıştı (ülke sorgunun içinde sabitti, yıllar da 2023-2025 / 2026 diye sabitti).
+        // Ülke artık sayfadaki listeden seçiliyor; tarihler de bugüne göre kayan pencere:
+        // tamamlanmış son 36 ay eğitim verisi, tahmin edilen dönem ise bu aydan başlayan 12 ay.
+        public IActionResult CityForecast(string? country)
         {
-            // Not: Burada da yıllar sabitti (2023-2025 verisi, 2026 tahmini). Bugüne göre kayan pencere yaptım:
-            // tamamlanmış son 36 ay eğitim verisi, tahmin edilen dönem ise bu aydan başlayan 12 ay.
+            var countries = _context.Customers.Select(x => x.CustomerCountry).Distinct().ToList()
+                // Sıralamayı bellekte yapıyorum ki İ, Ş, Ü gibi harfler Türkçe alfabeye göre doğru yere gelsin
+                .OrderBy(x => x, StringComparer.CurrentCulture).ToList();
+
+            // Adres çubuğundan olmayan bir ülke yazılırsa varsayılana düşsün
+            if (string.IsNullOrEmpty(country) || !countries.Contains(country))
+                country = countries.Contains("Almanya") ? "Almanya" : countries.FirstOrDefault() ?? "";
+
+            ViewBag.Countries = countries;
+            ViewBag.SelectedCountry = country;
+            ViewBag.FlagCode = OrderInsight.Models.CountryCoordinates.GetIsoCode(country);
+
             const int monthCount = 36;
             const int horizon = 12;
 
             var firstForecastMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             var startDate = firstForecastMonth.AddMonths(-monthCount);
 
-            var germanyCityData = _context.Orders
-                .Where(o => o.OrderDate >= startDate && o.OrderDate < firstForecastMonth && o.Customer.CustomerCountry == "Almanya")
+            var cityOrderData = _context.Orders
+                .Where(o => o.OrderDate >= startDate && o.OrderDate < firstForecastMonth && o.Customer.CustomerCountry == country)
                 .GroupBy(o => new
                 {
                     o.Customer.CustomerCity,
@@ -140,14 +153,14 @@ namespace OrderInsight.Controllers
 
             var forecasts = new List<object>();
 
-            foreach (var city in germanyCityData.Select(x => x.City).Distinct().OrderBy(x => x))
+            foreach (var city in cityOrderData.Select(x => x.City).Distinct().OrderBy(x => x))
             {
                 var cityData = months
-                    .Select((month, index) => new GermanyCitiesForecastData
+                    .Select((month, index) => new CityForecastData
                     {
                         City = city,
                         MonthIndex = index + 1,
-                        OrderCount = germanyCityData
+                        OrderCount = cityOrderData
                             .Where(x => x.City == city && x.Year == month.Year && x.Month == month.Month)
                             .Select(x => x.OrderCount)
                             .FirstOrDefault()
@@ -158,7 +171,7 @@ namespace OrderInsight.Controllers
                 // Yıllık mevsimselliği yakalayabilsin diye pencere 12 ay
                 var pipeline = _mLContext.Forecasting.ForecastBySsa(
                     outputColumnName: "ForecastedValues",
-                    inputColumnName: nameof(GermanyCitiesForecastData.OrderCount),
+                    inputColumnName: nameof(CityForecastData.OrderCount),
                     windowSize: 12,
                     seriesLength: cityData.Count,
                     trainSize: cityData.Count,
@@ -167,7 +180,7 @@ namespace OrderInsight.Controllers
                     );
 
                 var model = pipeline.Fit(dataView);
-                var engine = model.CreateTimeSeriesEngine<GermanyCitiesForecastData, GermanyCitiesForecastPrediction>(_mLContext);
+                var engine = model.CreateTimeSeriesEngine<CityForecastData, CityForecastPrediction>(_mLContext);
                 var prediction = engine.Predict();
 
                 var yearlyForecast = prediction.ForecastedValues.Sum(x => ToCount(x));

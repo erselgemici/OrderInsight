@@ -1,9 +1,9 @@
 @model List<ResultLoyaltyScoreMLDto>
 
 @{
-    ViewData["Title"] = "ItalyLoyaltyScoreWithML";
+    ViewData["Title"] = "LoyaltyScoreWithML";
     Layout = "~/Views/AdminLayout/Index.cshtml";
-    int count = 0;
+    int count = ViewBag.FirstRowNumber;
 }
 
 <section class="content">
@@ -12,11 +12,13 @@
         <div class="row">
             <div class="col-lg-7 col-md-6 col-sm-12">
                 <h2>
-                    <img src="https://flagcdn.com/w20/it.png"
-                         title="İtalya"
-                         alt="İtalya Bayrağı"
-                         style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
-                    İtalya Müşteri Sadakat (Loyalty) Skoru Tablosu ML.Net
+                    @if (ViewBag.FlagCode != null)
+                    {
+                        <img src="https://flagcdn.com/w20/@(ViewBag.FlagCode).png"
+                             alt="@ViewBag.SelectedCountry"
+                             style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
+                    }
+                    @ViewBag.SelectedCountry Müşteri Sadakat (Loyalty) Skoru Tablosu ML.Net
                     <small class="text-muted">Bu tablo; son alışveriş tarihi, sipariş sayısı ve toplam harcama kriterlerine göre makine öğrenmesi ile hesaplanmıştır.</small>
                 </h2>
             </div>
@@ -36,13 +38,20 @@
                 <div class="card">
                     <div class="body">
 
+                        @await Html.PartialAsync("_LoyaltyFilter")
+
                         @* Modelin test verisindeki başarısı (controller'da hesaplanıyor) *@
                         @if (ViewBag.RSquared != null)
                         {
                             <div class="alert alert-info">
-                                <strong>@ViewBag.CustomerCount</strong> müşterinin %80'i ile model eğitildi, kalan %20'si ile test edildi.
+                                <strong>@ViewBag.CustomerCount.ToString("N0")</strong> müşterinin %80'i ile model eğitildi, kalan %20'si ile test edildi.
                                 Test sonucu: <strong>R² = @ViewBag.RSquared</strong>, ortalama mutlak hata <strong>@ViewBag.MeanAbsoluteError puan</strong>.
                             </div>
+                        }
+
+                        @if (ViewBag.Info != null)
+                        {
+                            <div class="alert alert-warning">@ViewBag.Info</div>
                         }
 
                         <table class="table table-bordered table-hover">
@@ -73,11 +82,12 @@
                                         <td class="@GetLoyaltyColor(item.PredictedLoyaltyScore)">
                                             @item.PredictedLoyaltyScore
                                         </td>
-
                                     </tr>
                                 }
                             </tbody>
                         </table>
+
+                        @await Html.PartialAsync("_Pager", (PagerViewModel)ViewBag.Pager)
 
                         @functions {
                             public string GetLoyaltyColor(double score)
@@ -90,13 +100,9 @@
                                     return "text-danger fw-bold";    // Düşük
                             }
                         }
-
-
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
-
-

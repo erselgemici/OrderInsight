@@ -1,0 +1,41 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Oluştur";
+
+    // Not: Bu sayfa iki durumda açılıyor. Sistemde hiç kullanıcı yoksa (ilk kurulum) menüsüz giriş iskeletiyle,
+    // giriş yapmış bir kullanıcı yeni kullanıcı ekliyorsa panelin içinde açılıyor.
+    bool isFirstUser = ViewBag.IsFirstUser == true;
+    Layout = isFirstUser ? "~/Views/Shared/_AuthLayout.cshtml" : "~/Views/AdminLayout/Index.cshtml";
+}
+
+@if (isFirstUser)
+{
+    <div class="auth-subtitle">İlk kurulum: paneli yönetecek kullanıcıyı oluşturun</div>
+    @await Html.PartialAsync("_RegisterForm", Model)
+}
+else
+{
+    <section class="content">
+        <div class="block-header">
+            <div class="row">
+                <div class="col-lg-7 col-md-6 col-sm-12">
+                    <h2>
+                        Yeni Kullanıcı
+                        <small class="text-muted">Panele giriş yapabilecek yeni bir kullanıcı ekleyin</small>
+                    </h2>
+                </div>
+            </div>
+        </div>
+        <div class="container-fluid">
+            <div class="row clearfix">
+                <div class="col-lg-6">
+                    <div class="card">
+                        <div class="body">
+                            @await Html.PartialAsync("_RegisterForm", Model)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}

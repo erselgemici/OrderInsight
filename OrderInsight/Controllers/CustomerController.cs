@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using OrderInsight.Context;
 using OrderInsight.Entities;
+using OrderInsight.Models;
 
 namespace OrderInsight.Controllers
 {
@@ -13,22 +14,42 @@ namespace OrderInsight.Controllers
             _context = context;
         }
 
-        public IActionResult CustomerList(int page = 1)
+        public IActionResult CustomerList(string? search, int page = 1)
         {
             int pageSize = 12;
 
-            int totalCount = _context.Customers.Count();
+            // Not: 25.000 müşteri içinde birini bulmak için sayfa sayfa gezmek gerekiyordu, arama kutusu ekledim.
+            // Sorguyu parça parça kuruyorum (IQueryable): arama varsa Where ekleniyor, veritabanına yine tek sorgu gidiyor.
+            var query = _context.Customers.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim();
+                query = query.Where(x =>
+                    (x.CustomerName + " " + x.CustomerSurname).Contains(search) ||
+                    x.CustomerEmail.Contains(search) ||
+                    x.CustomerCity.Contains(search) ||
+                    x.CustomerCountry.Contains(search));
+            }
+
+            int totalCount = query.Count();
             int totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
             page = Math.Clamp(page, 1, totalPages);
 
-            var values = _context.Customers
-                                 .OrderBy(p => p.CustomerId)
-                                 .Skip((page - 1) * pageSize)
-                                 .Take(pageSize)
-                                 .ToList();
+            var values = query
+                             .OrderBy(p => p.CustomerId)
+                             .Skip((page - 1) * pageSize)
+                             .Take(pageSize)
+                             .ToList();
 
-            ViewBag.TotalPages = totalPages;
-            ViewBag.CurrentPage = page;
+            ViewBag.Search = search;
+            ViewBag.TotalCount = totalCount;
+            ViewBag.Pager = new PagerViewModel
+            {
+                CurrentPage = page,
+                TotalPages = totalPages,
+                BaseUrl = string.IsNullOrWhiteSpace(search) ? "/Customer/CustomerList" : $"/Customer/CustomerList?search={Uri.EscapeDataString(search)}"
+            };
 
             return View(values);
         }
@@ -54,6 +75,7 @@ namespace OrderInsight.Controllers
             return RedirectToAction("CustomerList");
         }
 
+        [HttpPost]
         public IActionResult DeleteCustomer(int id)
         {
             var value = _context.Customers.Find(id);

@@ -1,7 +1,7 @@
 @model IEnumerable<dynamic>
 
 @{
-    ViewData["Title"] = "GermanyCitiesForecast";
+    ViewData["Title"] = "CityForecast";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 }
 
@@ -12,11 +12,13 @@
         <div class="row">
             <div class="col-lg-7 col-md-6 col-sm-12">
                 <h2>
-                    <img src="https://flagcdn.com/w20/de.png"
-                         title="Almanya"
-                         alt="Almanya Bayrağı"
-                         style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
-                    Almanya Şehirleri İçin Gelecek 12 Ayın Sipariş Tahminleri
+                    @if (ViewBag.FlagCode != null)
+                    {
+                        <img src="https://flagcdn.com/w20/@(ViewBag.FlagCode).png"
+                             alt="@ViewBag.SelectedCountry"
+                             style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
+                    }
+                    @ViewBag.SelectedCountry Şehirleri İçin Gelecek 12 Ayın Sipariş Tahminleri
                     <small class="text-muted">Son 36 ayın aylık sipariş sayılarına göre tahminlenmiştir (ML.NET - SSA)</small>
                 </h2>
             </div>
@@ -24,7 +26,7 @@
                 <ul class="breadcrumb float-md-right">
                     <li class="breadcrumb-item"><a href="/Dashboard/Index/"><i class="zmdi zmdi-home"></i> Ana Sayfa</a></li>
                     <li class="breadcrumb-item"><a href="/Forecast/PaymentMethodForecast/">Tahminlemeler</a></li>
-                    <li class="breadcrumb-item active">Almanya Şehirleri</li>
+                    <li class="breadcrumb-item active">Şehir Tahminleri</li>
                 </ul>
             </div>
         </div>
@@ -35,6 +37,19 @@
             <div class="col-lg-12">
                 <div class="card">
                     <div class="body">
+
+                        @* Ülke seçimi: seçim değişince form GET ile kendiliğinden gönderiliyor *@
+                        <form method="get" class="row clearfix m-b-15">
+                            <div class="col-lg-3 col-md-4 col-sm-6">
+                                <label>Ülke</label>
+                                <select name="country" class="form-control" onchange="this.form.submit();">
+                                    @foreach (var item in (List<string>)ViewBag.Countries)
+                                    {
+                                        <option value="@item" selected="@(item == (string)ViewBag.SelectedCountry)">@item</option>
+                                    }
+                                </select>
+                            </div>
+                        </form>
 
                         <table class="table table-bordered table-hover">
                             <thead>

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using OrderInsight.Context;
 
@@ -7,10 +8,12 @@ namespace OrderInsight.Controllers
     public class StatisticsController : Controller
     {
         private readonly OrderInsightContext _context;
+        private readonly IMemoryCache _cache;
 
-        public StatisticsController(OrderInsightContext context)
+        public StatisticsController(OrderInsightContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         public IActionResult Index()
@@ -57,14 +60,34 @@ namespace OrderInsight.Controllers
 
         public IActionResult TextualStatistics()
         {
-            ViewBag.MostExpensiveProduct = _context.Products.Where(x => x.UnitPrice == (_context.Products.Max(x => x.UnitPrice))).Select(y => y.ProductName).FirstOrDefault();
-            ViewBag.CheapestProduct = _context.Products.Where(x => x.UnitPrice == (_context.Products.Min(y => y.UnitPrice))).Select(z => z.ProductName).FirstOrDefault();
-            ViewBag.TopStockProduct = _context.Products.OrderByDescending(x => x.StockQuantity).Take(1).Select(y => y.ProductName).FirstOrDefault();
-            ViewBag.LowestStockProduct = _context.Products.OrderBy(x => x.StockQuantity).Take(1).Select(y => y.ProductName).FirstOrDefault();
-            ViewBag.LastAddedProduct = _context.Products.OrderByDescending(x => x.ProductId).Take(1).Select(y => y.ProductName).FirstOrDefault();
-            ViewBag.LastAddedCustomer = _context.Customers.OrderByDescending(x => x.CustomerId).Take(1).Select(y => y.CustomerName + " " + y.CustomerSurname).FirstOrDefault();
+            // Not: Bu sorgular yüz binlerce siparişi grupluyor ve sonuçları dakikadan dakikaya pek değişmiyor.
+            // Her sayfa açılışında yeniden hesaplamak yerine sonucu 5 dakikalığına bellekte (IMemoryCache) tutuyorum.
+            // Karşılığında rakamlar en fazla 5 dakika geriden gelebiliyor; anlık olması gereken dashboard kartlarını önbelleğe almadım.
+            var data = _cache.GetOrCreate("TextualStatistics", entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return ComputeTextualStatistics();
+            })!;
 
-            ViewBag.TopPaymentMethod = _context.Orders.GroupBy(o => o.PaymentMethod).Select(g => new
+            // Hesaplanan değerleri view'ın okuduğu ViewData'ya aktarıyorum (ViewBag.X ile ViewData["X"] aynı şey)
+            foreach (var item in data)
+                ViewData[item.Key] = item.Value;
+
+            return View();
+        }
+
+        private Dictionary<string, object?> ComputeTextualStatistics()
+        {
+            var data = new Dictionary<string, object?>();
+
+            data["MostExpensiveProduct"] = _context.Products.Where(x => x.UnitPrice == (_context.Products.Max(x => x.UnitPrice))).Select(y => y.ProductName).FirstOrDefault();
+            data["CheapestProduct"] = _context.Products.Where(x => x.UnitPrice == (_context.Products.Min(y => y.UnitPrice))).Select(z => z.ProductName).FirstOrDefault();
+            data["TopStockProduct"] = _context.Products.OrderByDescending(x => x.StockQuantity).Take(1).Select(y => y.ProductName).FirstOrDefault();
+            data["LowestStockProduct"] = _context.Products.OrderBy(x => x.StockQuantity).Take(1).Select(y => y.ProductName).FirstOrDefault();
+            data["LastAddedProduct"] = _context.Products.OrderByDescending(x => x.ProductId).Take(1).Select(y => y.ProductName).FirstOrDefault();
+            data["LastAddedCustomer"] = _context.Customers.OrderByDescending(x => x.CustomerId).Take(1).Select(y => y.CustomerName + " " + y.CustomerSurname).FirstOrDefault();
+
+            data["TopPaymentMethod"] = _context.Orders.GroupBy(o => o.PaymentMethod).Select(g => new
             {
                 PaymentMethod = g.Key,
                 TotalOrders = g.Count(),
@@ -80,30 +103,30 @@ namespace OrderInsight.Controllers
 
             var topOrderedProductId = productTotals.OrderByDescending(x => x.TotalQuantity).Select(x => x.ProductId).FirstOrDefault();
             var minOrderedProductId = productTotals.OrderBy(x => x.TotalQuantity).Select(x => x.ProductId).FirstOrDefault();
-            ViewBag.TopOrderedProduct = GetProductName(topOrderedProductId);
-            ViewBag.MinOrderedProduct = GetProductName(minOrderedProductId);
+            data["TopOrderedProduct"] = GetProductName(topOrderedProductId);
+            data["MinOrderedProduct"] = GetProductName(minOrderedProductId);
 
-            ViewBag.TopCountry = _context.Orders.GroupBy(o => o.Customer.CustomerCountry).Select(g => new
+            data["TopCountry"] = _context.Orders.GroupBy(o => o.Customer.CustomerCountry).Select(g => new
             {
                 Country = g.Key,
                 TotalOrders = g.Count()
             })
            .OrderByDescending(x => x.TotalOrders).Select(x => x.Country).FirstOrDefault();
 
-            ViewBag.TopCity = _context.Orders.GroupBy(o => o.Customer.CustomerCity).Select(g => new
+            data["TopCity"] = _context.Orders.GroupBy(o => o.Customer.CustomerCity).Select(g => new
             {
                 City = g.Key,
                 TotalOrders = g.Count()
             }).OrderByDescending(x => x.TotalOrders).Select(x => x.City).FirstOrDefault();
 
-            ViewBag.TopCategory = _context.Orders.GroupBy(o => o.Product.Category.CategoryName)
+            data["TopCategory"] = _context.Orders.GroupBy(o => o.Product.Category.CategoryName)
             .Select(g => new
             {
                 CategoryName = g.Key,
                 TotalSales = g.Sum(x => x.Quantity)
             }).OrderByDescending(x => x.TotalSales).Select(x => x.CategoryName).FirstOrDefault();
 
-            ViewBag.LowestActiveCategory = _context.Orders.GroupBy(o => o.Product.Category.CategoryName)
+            data["LowestActiveCategory"] = _context.Orders.GroupBy(o => o.Product.Category.CategoryName)
           .Select(g => new
           {
               CategoryName = g.Key,
@@ -119,7 +142,7 @@ namespace OrderInsight.Controllers
                 TotalOrders = g.Count()
             }).OrderByDescending(x => x.TotalOrders).Select(x => x.CustomerId).FirstOrDefault();
 
-            ViewBag.TopCustomer = _context.Customers.Where(x => x.CustomerId == topCustomerId)
+            data["TopCustomer"] = _context.Customers.Where(x => x.CustomerId == topCustomerId)
                 .Select(x => x.CustomerName + " " + x.CustomerSurname).FirstOrDefault();
 
             var mostCompletedProductId = _context.Orders.Where(o => o.OrderStatus == "Tamamlandı").GroupBy(o => o.ProductId)
@@ -128,7 +151,7 @@ namespace OrderInsight.Controllers
                 ProductId = g.Key,
                 CompletedOrders = g.Count()
             }).OrderByDescending(x => x.CompletedOrders).Select(x => x.ProductId).FirstOrDefault();
-            ViewBag.MostCompletedProduct = GetProductName(mostCompletedProductId);
+            data["MostCompletedProduct"] = GetProductName(mostCompletedProductId);
 
             var topReturnedProductId = _context.Orders.Where(o => o.OrderStatus == "İptal Edildi").GroupBy(o => o.ProductId)
           .Select(g => new
@@ -136,9 +159,9 @@ namespace OrderInsight.Controllers
               ProductId = g.Key,
               CancelledOrders = g.Count()
           }).OrderByDescending(x => x.CancelledOrders).Select(x => x.ProductId).FirstOrDefault();
-            ViewBag.TopReturnedProduct = GetProductName(topReturnedProductId);
+            data["TopReturnedProduct"] = GetProductName(topReturnedProductId);
 
-            return View();
+            return data;
         }
 
         private string? GetProductName(int productId)

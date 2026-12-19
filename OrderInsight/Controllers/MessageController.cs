@@ -88,6 +88,7 @@ namespace OrderInsight.Controllers
             return RedirectToAction("MessageList");
         }
 
+        [HttpPost]
         public IActionResult DeleteMessage(int id)
         {
             var value = _context.Messages.Find(id);

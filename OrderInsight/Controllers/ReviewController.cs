@@ -82,6 +82,7 @@ namespace OrderInsight.Controllers
             return RedirectToAction("ReviewList");
         }
 
+        [HttpPost]
         public IActionResult DeleteReview(int id)
         {
             var value = _context.Reviews.Find(id);

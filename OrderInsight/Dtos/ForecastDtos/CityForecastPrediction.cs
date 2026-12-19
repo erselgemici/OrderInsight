@@ -1,6 +1,6 @@
 namespace OrderInsight.Dtos.ForecastDtos
 {
-    public class GermanyCitiesForecastPrediction
+    public class CityForecastPrediction
     {
         public float[] ForecastedValues { get; set; }
     }

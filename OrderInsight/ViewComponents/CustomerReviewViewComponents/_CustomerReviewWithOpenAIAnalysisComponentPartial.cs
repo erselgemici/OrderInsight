@@ -1,29 +1,30 @@
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OrderInsight.Context;
+using OrderInsight.Entities;
+using OrderInsight.Models;
+using OrderInsight.Services;
 
 namespace OrderInsight.ViewComponents.CustomerReviewViewComponents
 {
     public class _CustomerReviewWithOpenAIAnalysisComponentPartial : ViewComponent
     {
         private readonly OrderInsightContext _context;
-        private readonly IHttpClientFactory _httpClientFactory;
-        private readonly IConfiguration _configuration;
+        private readonly OpenAIService _openAIService;
 
-        public _CustomerReviewWithOpenAIAnalysisComponentPartial(OrderInsightContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        public _CustomerReviewWithOpenAIAnalysisComponentPartial(OrderInsightContext context, OpenAIService openAIService)
         {
             _context = context;
-            _httpClientFactory = httpClientFactory;
-            _configuration = configuration;
+            _openAIService = openAIService;
         }
 
         public async Task<IViewComponentResult> InvokeAsync(int id)
         {
+            ViewBag.CustomerId = id;
+
             // Müşterinin son 10 yorumu (ürün adıyla birlikte, sayfanın altındaki tabloda da gösteriliyor)
             var reviews = await _context.Reviews
                 .Where(r => r.CustomerId == id)
@@ -40,11 +41,15 @@ namespace OrderInsight.ViewComponents.CustomerReviewViewComponents
                 return View();
             }
 
-            // Not: Api anahtarı User Secrets'tan okunuyor (OpenAI:ApiKey). Yoksa istek atılmıyor, bilgilendirme mesajı gösteriliyor.
-            var apiKey = _configuration["OpenAI:ApiKey"];
-            if (string.IsNullOrWhiteSpace(apiKey))
+            // Daha önce üretilmiş analiz varsa onu göster (sipariş analizindeki mantığın aynısı)
+            var saved = await _context.CustomerAnalyses
+                .Where(x => x.CustomerId == id && x.AnalysisType == AnalysisTypes.Review)
+                .OrderByDescending(x => x.CustomerAnalysisId)
+                .FirstOrDefaultAsync();
+
+            if (saved != null)
             {
-                ViewBag.AnalysisInfo = "Yapay zeka analizi için OpenAI anahtarı tanımlı değil. Anahtarı User Secrets'a \"OpenAI:ApiKey\" adıyla ekledikten sonra bu alanda müşterinin yorum analizi görünecek.";
+                ShowAnalysis(saved);
                 return View();
             }
 
@@ -106,52 +111,40 @@ Kullanacağın başlıklar ve format:
 Veri: {jsonData}
 ";
 
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.Timeout = TimeSpan.FromSeconds(60);
-            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            var result = await _openAIService.GetCompletionAsync("You are an expert customer sentiment and behavior analyst.", prompt);
 
-            var requestBody = new
+            if (!result.Success)
             {
-                model = _configuration["OpenAI:Model"] ?? "gpt-4o-mini",
-                messages = new[]
-                {
-                    new { role = "system", content = "You are an expert customer sentiment and behavior analyst." },
-                    new { role = "user", content = prompt }
-                },
-                temperature = 0.5
+                ViewBag.AnalysisInfo = result.Error;
+                return View();
+            }
+
+            // Üretilen analizi veritabanına kaydediyorum, sonraki açılışlarda OpenAI'a gidilmeyecek
+            var analysis = new CustomerAnalysis
+            {
+                CustomerId = id,
+                AnalysisType = AnalysisTypes.Review,
+                Content = result.Content,
+                CreatedDate = DateTime.Now
             };
+            _context.CustomerAnalyses.Add(analysis);
+            await _context.SaveChangesAsync();
 
-            var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
-
-            try
-            {
-                var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
-                var responseString = await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    ViewBag.AnalysisInfo = $"OpenAI servisi hata döndü ({(int)response.StatusCode}). Api anahtarını ve kullanım kotasını kontrol edin.";
-                    return View();
-                }
-
-                var doc = JsonDocument.Parse(responseString);
-                var completion = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
-
-                // Cevap <h4> başlıklarından bölünüp 6 karta dağıtılıyor
-                string[] sections = completion.Split("<h4>");
-                ViewBag.AnalysisSection1 = "<h4>" + sections.ElementAtOrDefault(1);
-                ViewBag.AnalysisSection2 = "<h4>" + sections.ElementAtOrDefault(2);
-                ViewBag.AnalysisSection3 = "<h4>" + sections.ElementAtOrDefault(3);
-                ViewBag.AnalysisSection4 = "<h4>" + sections.ElementAtOrDefault(4);
-                ViewBag.AnalysisSection5 = "<h4>" + sections.ElementAtOrDefault(5);
-                ViewBag.AnalysisSection6 = "<h4>" + sections.ElementAtOrDefault(6);
-            }
-            catch (Exception)
-            {
-                ViewBag.AnalysisInfo = "OpenAI servisine ulaşılamadı. İnternet bağlantısını kontrol edip sayfayı yenileyin.";
-            }
-
+            ShowAnalysis(analysis);
             return View();
+        }
+
+        // Cevabı <h4> başlıklarından bölüp her bölümü ayrı bir karta veriyorum (ilk parça boş geliyor, o yüzden 1'den başlıyor)
+        private void ShowAnalysis(CustomerAnalysis analysis)
+        {
+            string[] sections = analysis.Content.Split("<h4>");
+            ViewBag.AnalysisSection1 = "<h4>" + sections.ElementAtOrDefault(1);
+            ViewBag.AnalysisSection2 = "<h4>" + sections.ElementAtOrDefault(2);
+            ViewBag.AnalysisSection3 = "<h4>" + sections.ElementAtOrDefault(3);
+            ViewBag.AnalysisSection4 = "<h4>" + sections.ElementAtOrDefault(4);
+            ViewBag.AnalysisSection5 = "<h4>" + sections.ElementAtOrDefault(5);
+            ViewBag.AnalysisSection6 = "<h4>" + sections.ElementAtOrDefault(6);
+            ViewBag.AnalysisDate = analysis.CreatedDate;
         }
     }
 }

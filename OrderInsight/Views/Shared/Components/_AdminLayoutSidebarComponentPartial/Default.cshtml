@@ -3,8 +3,8 @@
     <div class="user-info">
         <div class="image"> <img src="/html/assets/images/xs/avatar1.jpg" width="48" height="48" alt="User" /> </div>
         <div class="info-container">
-            <div class="name" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" role="button">Yönetici</div>
-            <div class="email">Admin Paneli</div>
+            <div class="name" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" role="button">@ViewBag.FullName</div>
+            <div class="email">@ViewBag.UserName</div>
         </div>
     </div>
     <!-- #User Info -->
@@ -22,13 +22,14 @@
             <li><a href="/Statistics/TextualStatistics/"><i class="zmdi zmdi-input-svideo"></i><span>Metinsel İstatistikler</span> </a></li>
             <li><a href="/Review/ReviewList/"><i class="zmdi zmdi-comment-edit"></i><span>Değerlendirmeler</span> </a></li>
             <li><a href="/Forecast/PaymentMethodForecast/"><i class="zmdi zmdi-spinner"></i><span>Ödeme Yöntemleri Tahminleri</span> </a></li>
-            <li><a href="/Forecast/GermanyCitiesForecast/"><i class="zmdi zmdi-city"></i><span>Almanya Sipariş Tahminleri</span> </a></li>
+            <li><a href="/Forecast/CityForecast/"><i class="zmdi zmdi-city"></i><span>Şehir Sipariş Tahminleri</span> </a></li>
             <li><a href="/CustomerAnalytics/Index/"><i class="zmdi zmdi-flower-alt"></i><span>Müşteri Analitiği</span> </a></li>
-            <li><a href="/CustomerLoyalty/ItalyLoyaltyScore/"><i class="zmdi zmdi-globe"></i><span>Sadakat Oranları</span> </a></li>
-            <li><a href="/CustomerLoyalty/ItalyLoyaltyScoreWithML/"><i class="zmdi zmdi-boat"></i><span>ML Sadakat Tahminleri</span> </a></li>
+            <li><a href="/CustomerLoyalty/LoyaltyScore/"><i class="zmdi zmdi-globe"></i><span>Sadakat Oranları</span> </a></li>
+            <li><a href="/CustomerLoyalty/LoyaltyScoreWithML/"><i class="zmdi zmdi-boat"></i><span>ML Sadakat Tahminleri</span> </a></li>
             <li><a href="/Message/MessageList/"><i class="zmdi zmdi-text-format"></i><span>Mesaj Listesi</span> </a></li>
             <li><a href="/CustomerDetail/Index/"><i class="zmdi zmdi-ticket-star"></i><span>Bireysel Müşteri Analizi</span> </a></li>
             <li><a href="/CustomerReview/CustomerReviewWithOpenAI/"><i class="zmdi zmdi-comments"></i><span>Müşteri Yorum Analizi</span> </a></li>
+            <li><a href="/Register/Index/"><i class="zmdi zmdi-account-add"></i><span>Kullanıcı Ekle</span> </a></li>
 
            
         </ul>

@@ -1,7 +1,13 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.ML;
 using OrderInsight.Context;
+using OrderInsight.Entities;
+using OrderInsight.Services;
 
 // Not: Tarih ve sayı biçimleri (19 Ara 2026, 1.234,56 gibi) bilgisayarın dil ayarına göre değişiyordu.
 // İngilizce Windows'ta farklı, Türkçe Windows'ta farklı görünmesin diye kültürü tr-TR olarak sabitledim.
@@ -12,7 +18,18 @@ CultureInfo.DefaultThreadCurrentUICulture = culture;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Not: Panelde giriş kontrolü yoktu, adresi bilen herkes bütün sayfalara girebiliyordu.
+    // [Authorize]'ı controller'lara tek tek yazmak yerine filtre olarak ekledim; böylece yeni bir controller eklendiğinde
+    // unutulup açıkta kalma ihtimali yok. Giriş ve kayıt sayfaları [AllowAnonymous] ile bu kuralın dışında tutuluyor.
+    var policy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    options.Filters.Add(new AuthorizeFilter(policy));
+
+    // Not: Veri değiştiren bütün isteklerde (POST) sahte istek (CSRF) belirteci kontrol ediliyor.
+    // Formlardaki gizli __RequestVerificationToken alanını Razor'ın form tag helper'ı kendisi ekliyor.
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
 
 builder.Services.AddDbContext<OrderInsightContext>(options =>
 {
@@ -20,6 +37,33 @@ builder.Services.AddDbContext<OrderInsightContext>(options =>
     // MaxBatchSize verdim. Varsayılan değerle yüz binlerce sipariş çok daha uzun sürüyordu.
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sql => sql.MaxBatchSize(200));
 });
+
+// Not: Kullanıcı ve rol yönetimi için ASP.NET Core Identity. Şifreler veritabanında açık değil, özet (hash) olarak tutuluyor.
+builder.Services.AddIdentity<AppUser, AppRole>(options =>
+{
+    options.User.RequireUniqueEmail = true;
+    options.Password.RequiredLength = 8;
+
+    // 5 hatalı denemeden sonra hesap 5 dakika kilitlensin (şifre deneme saldırılarına karşı)
+    options.Lockout.MaxFailedAccessAttempts = 5;
+    options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+})
+.AddEntityFrameworkStores<OrderInsightContext>()
+.AddErrorDescriber<TurkishIdentityErrorDescriber>();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    // Giriş yapmamış biri bir sayfayı açmaya çalışırsa buraya yönlendiriliyor
+    options.LoginPath = "/Login/Index";
+    options.AccessDeniedPath = "/Login/Index";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
+
+// Not: Bazı istatistik sorguları yüz binlerce satırı grupluyor. Sonuçları kısa süreliğine bellekte tutmak için (IMemoryCache).
+builder.Services.AddMemoryCache();
+
+builder.Services.AddScoped<OpenAIService>();
 
 // Not: MLContext'i her istekte yeniden oluşturmak yerine DI'dan alıyorum (Forecast ve Loyalty controller'ları kullanıyor).
 builder.Services.AddScoped<MLContext>();
@@ -35,6 +79,8 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider.GetRequiredService<OrderInsightContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
+    // Migration'lardan biri mevcut yüz binlerce siparişi güncelliyor, varsayılan 30 saniyelik süre yetmeyebilir
+    context.Database.SetCommandTimeout(300);
     context.Database.Migrate();
     SeedData.Initialize(context, app.Configuration, logger);
 }
@@ -52,6 +98,8 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+// Sıra önemli: önce kimlik doğrulanır (kim olduğu), sonra yetki kontrol edilir (girebilir mi)
+app.UseAuthentication();
 app.UseAuthorization();
 
 // Not: Varsayılan sayfa Home/Index'ti ama orada boş bir "Welcome" sayfası vardı, direkt Dashboard açılsın diye değiştirdim.

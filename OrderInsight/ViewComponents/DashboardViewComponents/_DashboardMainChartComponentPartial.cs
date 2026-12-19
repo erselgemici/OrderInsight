@@ -70,13 +70,11 @@ namespace OrderInsight.ViewComponents.DashboardViewComponents
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
 
+            // Not: Burada tutarı bulmak için ürün tablosuyla Join yapılıyordu. Sipariş anındaki fiyat artık siparişin
+            // kendi üzerinde durduğu için join'e gerek kalmadı.
             var total = _context.Orders
                 .Where(o => o.OrderDate >= today && o.OrderDate < tomorrow && o.OrderStatus == status)
-                .Join(_context.Products,
-                      order => order.ProductId,
-                      product => product.ProductId,
-                      (order, product) => new { order.Quantity, product.UnitPrice })
-                .Sum(x => x.Quantity * x.UnitPrice);
+                .Sum(o => o.Quantity * o.UnitPrice);
 
             return Math.Round(total, 2);
         }

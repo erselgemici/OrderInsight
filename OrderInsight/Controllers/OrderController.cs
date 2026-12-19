@@ -57,11 +57,16 @@ namespace OrderInsight.Controllers
             // Not: Önceden sadece tarih kaydediliyordu (saat 00:00). Dashboard'daki "bugünkü son siparişler"
             // sıralaması doğru çalışsın diye saatiyle birlikte kaydediyorum.
             order.OrderDate = DateTime.Now;
+
+            // Sipariş anındaki fiyatı siparişe yazıyorum; ürünün fiyatı sonradan değişse de bu siparişin tutarı değişmeyecek
+            order.UnitPrice = _context.Products.Where(x => x.ProductId == order.ProductId).Select(x => x.UnitPrice).First();
+
             _context.Orders.Add(order);
             _context.SaveChanges();
             return RedirectToAction("OrderList");
         }
 
+        [HttpPost]
         public IActionResult DeleteOrder(int id)
         {
             var value = _context.Orders.Find(id);
@@ -94,14 +99,20 @@ namespace OrderInsight.Controllers
                 return View(order);
             }
 
-            // Formdaki tarih alanı boş gönderilirse 01.01.0001 kaydedilmesin, eski tarih korunsun
+            // Not: Formda tarih boş gönderilebiliyor, birim fiyat alanı ise hiç yok. Direkt Update dersem tarih 01.01.0001,
+            // fiyat 0 olurdu. Eski kaydı okuyup bu iki alanı koruyorum. (AsNoTracking: aşağıda aynı Id ile Update çağıracağım,
+            // EF aynı kaydı iki kez takip etmeye çalışıp hata vermesin diye.)
+            var existing = _context.Orders.AsNoTracking().FirstOrDefault(x => x.OrderId == order.OrderId);
+            if (existing == null)
+                return RedirectToAction("OrderList");
+
             if (order.OrderDate == default)
-            {
-                order.OrderDate = _context.Orders
-                    .Where(x => x.OrderId == order.OrderId)
-                    .Select(x => x.OrderDate)
-                    .FirstOrDefault();
-            }
+                order.OrderDate = existing.OrderDate;
+
+            // Ürün değiştirildiyse yeni ürünün güncel fiyatı, değişmediyse sipariş anındaki fiyat kalıyor
+            order.UnitPrice = order.ProductId == existing.ProductId
+                ? existing.UnitPrice
+                : _context.Products.Where(x => x.ProductId == order.ProductId).Select(x => x.UnitPrice).First();
 
             _context.Orders.Update(order);
             _context.SaveChanges();

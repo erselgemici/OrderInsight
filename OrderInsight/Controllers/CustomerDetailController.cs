@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using OrderInsight.Context;
+using OrderInsight.Entities;
 
 namespace OrderInsight.Controllers
 {
@@ -30,6 +31,21 @@ namespace OrderInsight.Controllers
 
             ViewBag.CustomerId = id;
             return View();
+        }
+
+        // Not: Kayıtlı analizi siler; sayfa yeniden açılınca component analizi OpenAI'dan baştan üretir.
+        // type: "Order" (sipariş analizi) ya da "Review" (yorum analizi)
+        [HttpPost]
+        public IActionResult RefreshAnalysis(int id, string type)
+        {
+            var analyses = _context.CustomerAnalyses.Where(x => x.CustomerId == id && x.AnalysisType == type).ToList();
+            _context.CustomerAnalyses.RemoveRange(analyses);
+            _context.SaveChanges();
+
+            if (type == AnalysisTypes.Review)
+                return RedirectToAction("CustomerReviewWithOpenAI", "CustomerReview", new { id });
+
+            return RedirectToAction("Index", new { id });
         }
     }
 }

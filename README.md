@@ -2,9 +2,9 @@
 
 Yarım milyon siparişlik bir e-ticaret veri seti üzerinde çalışan analitik paneli. Siparişleri, müşterileri ve ürünleri grafiklerle özetliyor; **ML.NET** ile gelecek ayların sipariş sayısını tahmin ediyor, müşterilerin sadakat skorunu hesaplıyor ve **OpenAI** ile tek tek müşterilerin alışveriş ve yorum alışkanlıklarını yorumluyor.
 
-Projeyi **ASP.NET Core 8 MVC**, **Entity Framework Core**, **ML.NET**, **Chart.js / ApexCharts / Leaflet** ile geliştirdim.
+Projeyi **ASP.NET Core 8 MVC**, **Entity Framework Core**, **ASP.NET Core Identity**, **ML.NET** ve **Chart.js / ApexCharts / Leaflet** ile geliştirdim.
 
-> *An analytics dashboard running on a dataset of half a million e-commerce orders. It visualises orders, customers and products, forecasts upcoming order volumes with ML.NET (SSA time series), scores customer loyalty with an RFM model and a FastTree regression, and uses OpenAI to interpret individual customers' shopping and review behaviour. Built with ASP.NET Core 8 MVC, EF Core, ML.NET, Chart.js, ApexCharts and Leaflet.*
+> *An analytics dashboard running on a dataset of half a million e-commerce orders. It visualises orders, customers and products, forecasts upcoming order volumes with ML.NET (SSA time series), scores customer loyalty with an RFM model and a FastTree regression, and uses OpenAI to interpret individual customers' shopping and review behaviour. The panel is protected with ASP.NET Core Identity. Built with ASP.NET Core 8 MVC, EF Core, ML.NET, Chart.js, ApexCharts and Leaflet.*
 
 ---
 
@@ -48,7 +48,7 @@ Uygulama ilk açılışta veritabanını kendisi oluşturuyor ve örnek veriyi �
 
 ### Tahminleme (ML.NET)
 - **Ödeme yöntemleri:** Tamamlanmış son 36 ayın aylık sipariş sayılarıyla, içinde bulunulan ay ve sonraki iki ay için her ödeme yönteminin sipariş sayısı tahmin ediliyor (SSA zaman serisi modeli). Tahminin yanında geçen yılın aynı ayı da gösteriliyor.
-- **Almanya şehirleri:** Şehir şehir gelecek 12 ayın sipariş tahmini, önceki iki 12 aylık dönemle ve değişim oranıyla birlikte.
+- **Şehir tahminleri:** Seçilen ülkenin şehirleri için gelecek 12 ayın sipariş tahmini, önceki iki 12 aylık dönemle ve değişim oranıyla birlikte.
 
 Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne göre hesaplanıyor.
 
@@ -58,12 +58,14 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 - Şehirlere göre siparişler, en aktif müşteri ve şehir, en popüler ödeme yöntemi.
 
 ### Sadakat skoru
-- **RFM skoru:** İtalya'daki seçili şehirlerin müşterileri için son alışveriş tarihi (Recency), sipariş sayısı (Frequency) ve toplam harcamaya (Monetary) göre 0-100 arası skor.
+- **RFM skoru:** Seçilen ülke ve şehirdeki müşteriler için son alışveriş tarihi (Recency), sipariş sayısı (Frequency) ve toplam harcamaya (Monetary) göre 0-100 arası skor. Üstte sadık, potansiyel ve kaybedilme riski olan müşteri sayıları özetleniyor.
 - **ML ile sadakat tahmini:** Aynı skoru R, F, M değerlerinden öğrenen bir FastTree regresyon modeli. Veri %80 eğitim, %20 test olarak ayrılıyor; sayfada modelin test verisindeki R² değeri ve ortalama hatası gösteriliyor.
 
 ### Yapay zeka ile bireysel müşteri analizi (OpenAI)
 - **Sipariş analizi:** Müşterinin son 20 siparişi OpenAI'a gönderiliyor; müşteri profili, ürün tercihleri, zaman bazlı alışveriş davranışı, harcama alışkanlığı, sadakat eğilimi ve pazarlama önerileri altı ayrı kartta gösteriliyor.
 - **Yorum analizi:** Müşterinin son 10 değerlendirmesinden duygu, ton ve beklenti analizi.
+- Üretilen analiz veritabanında saklanıyor; sayfa tekrar açıldığında OpenAI'a yeniden istek atılmıyor. "Analizi Yenile" ile yeniden üretilebiliyor.
+- Modelden gelen html sayfaya basılmadan önce script ve olay özniteliklerinden temizleniyor.
 - Analize gönderilen veri sayfanın altında tablo olarak da görünüyor. Anahtar tanımlı değilse istek atılmıyor, sayfa bilgi mesajıyla açılıyor.
 
 ### Mesajlar ve toksiklik kontrolü (Hugging Face)
@@ -72,8 +74,15 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 
 ### Yönetim
 - Kategori, ürün, müşteri, sipariş, değerlendirme ve mesaj için ekleme, güncelleme, silme.
-- Büyük listelerde sayfalama veritabanında yapılıyor.
+- Büyük listelerde sayfalama veritabanında yapılıyor; müşteri listesinde ad, e-posta, şehir ve ülkeye göre arama var.
+- Siparişe, verildiği andaki birim fiyat yazılıyor; ürünün fiyatı sonradan değişse de eski siparişlerin tutarı değişmiyor.
 - Formlarda olmayan bir ürün ya da müşteri numarası girilirse kayıt yapılmıyor, hata mesajı gösteriliyor. Siparişi olan ürün ve müşteri, içinde ürün olan kategori silinemiyor.
+
+### Giriş ve güvenlik
+- **Kimlik (ASP.NET Core Identity):** Bütün sayfalar giriş istiyor. Kullanıcı adı ya da e-posta ile giriş, "beni hatırla", çıkış.
+- **İlk kurulum:** Repoda hazır kullanıcı ya da varsayılan şifre yok. Sistemde kullanıcı yokken açılan kayıt sayfasından ilk kullanıcı oluşturuluyor; sonrasında yeni kullanıcıyı yalnızca giriş yapmış bir kullanıcı ekleyebiliyor.
+- Beş hatalı denemede hesap beş dakika kilitleniyor. Girişten sonraki yönlendirme yalnızca site içi adreslere yapılıyor.
+- Veri değiştiren bütün istekler POST ve sahte istek (CSRF) belirteciyle korunuyor; silme işlemleri onay soruyor.
 
 ## Kullanılan teknolojiler
 
@@ -81,6 +90,8 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 |---|---|
 | ASP.NET Core 8 MVC | Uygulamanın tamamı; sayfa parçaları ViewComponent olarak ayrılmış |
 | Entity Framework Core 8 (SQL Server) | Veri erişimi, Code First, migration |
+| ASP.NET Core Identity | Kullanıcı kaydı, giriş, hesap kilitleme |
+| IMemoryCache | Ağır istatistik sorgularının sonuçlarını kısa süreli saklama |
 | ADO.NET | Haritadaki ülke karşılaştırması (parametreli ham SQL) |
 | ML.NET TimeSeries (SSA) | Ödeme yöntemi ve şehir bazlı sipariş tahmini |
 | ML.NET FastTree | Sadakat skoru için regresyon modeli |
@@ -96,9 +107,10 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 ├── OrderInsight
 │   ├── Context            # OrderInsightContext, SeedData (veri üretimi), SeedCatalog (ülke, isim, ürün listeleri), SeedSettings
 │   ├── Controllers        # Dashboard, Statistics, Forecast, CustomerAnalytics, CustomerLoyalty, CustomerDetail,
-│   │                      # CustomerReview, Category, Product, Customer, Order, Review, Message
+│   │                      # CustomerReview, Category, Product, Customer, Order, Review, Message, Login, Register
+│   ├── Services           # OpenAIService (istek, hata yönetimi, cevabın temizlenmesi), Identity hata mesajları
 │   ├── ViewComponents     # Dashboard, müşteri analitiği, müşteri detayı ve üst menü parçaları (her biri kendi verisini çekiyor)
-│   ├── Entities           # Category, Product, Customer, Order, Review, Message
+│   ├── Entities           # Category, Product, Customer, Order, Review, Message, CustomerAnalysis, AppUser, AppRole
 │   ├── Dtos, Models       # Grafik, tahmin ve sadakat ekranlarının veri sınıfları
 │   ├── Migrations         # Veritabanı şeması
 │   ├── Views              # Sayfalar ve Shared/Components altında component görünümleri
@@ -115,6 +127,7 @@ Repoda SQL scripti ya da veri dosyası yok. Örnek veriyi `Context/SeedData.cs` 
 - Ödeme yöntemlerinin payı yıllar içinde kayıyor (ör. mobil ödeme artıyor).
 - Müşterilerin bir kısmı çok sık alışveriş yapıyor, bir kısmı bir süre sonra bırakıyor; sadakat skorları bu yüzden herkes için farklı çıkıyor.
 - Siparişin durumu yaşına bağlı: bugünkü siparişlerin çoğu beklemede ya da hazırlanıyor, eski siparişlerin çoğu tamamlanmış.
+- Eski siparişlerin birim fiyatı bugünkü fiyattan biraz düşük (fiyatlar zamanla artmış gibi).
 
 Veri "bugüne" kadar üretiliyor. Uygulama sonraki günlerde tekrar açıldığında son siparişten o ana kadar olan boşluk aynı tempoda tamamlanıyor; böylece "bugünkü siparişler" gibi kartlar hiçbir zaman boş kalmıyor.
 
@@ -144,7 +157,11 @@ dotnet run --project OrderInsight --launch-profile OrderInsight
 
 Uygulama `https://localhost:7242` adresinde açılıyor.
 
-### 3. İsteğe bağlı: yapay zeka anahtarları
+### 3. İlk kullanıcı
+
+Uygulama ilk açıldığında kayıt sayfasına yönlendiriyor. Buradan oluşturulan ilk kullanıcıyla panele giriliyor. Şifre en az 8 karakter olmalı ve büyük harf, küçük harf, rakam ve özel karakter içermeli. Sonraki kullanıcılar menüdeki "Kullanıcı Ekle" sayfasından ekleniyor.
+
+### 4. İsteğe bağlı: yapay zeka anahtarları
 
 Bireysel müşteri analizi OpenAI, mesajlardaki toksiklik kontrolü Hugging Face kullanıyor. Anahtarlar güvenlik için repoda değil, **User Secrets** içinde tutuluyor:
 
@@ -156,6 +173,9 @@ dotnet user-secrets set "HuggingFace:ApiKey" "huggingface-anahtariniz" --project
 Anahtarlar girilmezse bu iki özellik bilgi mesajı gösterir (mesajlar "Analiz Edilmedi" olarak kaydedilir); uygulamanın geri kalanı çalışır. Kullanılan OpenAI modeli `appsettings.json` içindeki `OpenAI:Model` değerinden değiştirilebilir.
 
 ## Ekran görüntüleri
+
+### Giriş
+![Giriş](docs/screenshots/ss0.png)
 
 ### Dashboard
 ![Dashboard](docs/screenshots/ss1.png)
@@ -172,7 +192,7 @@ Anahtarlar girilmezse bu iki özellik bilgi mesajı gösterir (mesajlar "Analiz 
 ### Ödeme yöntemi tahminleri
 ![Ödeme yöntemi tahminleri](docs/screenshots/ss5.png)
 
-### Almanya şehirleri sipariş tahminleri
+### Şehir bazlı sipariş tahminleri
 ![Şehir tahminleri](docs/screenshots/ss6.png)
 
 ### Sadakat skoru (RFM)
@@ -205,12 +225,14 @@ Anahtarlar girilmezse bu iki özellik bilgi mesajı gösterir (mesajlar "Analiz 
 - **Sayfalama şart.** `Skip/Take` SQL tarafında çalışıyor; ilişkili tablolar da sadece o sayfadaki kayıtlar için birleştiriliyor.
 - **Bölme işlemlerinde sıfır kontrolü.** Dün hiç sipariş yoksa ya da tablo boşsa oran hesapları hata fırlatıp bütün sayfayı düşürebiliyor.
 - **Toplu ekleme paket paket yapılmalı.** Yarım milyon kaydı tek `SaveChanges` ile göndermek yerine 10.000'lik paketlerle ekleyip her paketten sonra `ChangeTracker`'ı temizliyorum.
+- **Pahalı sorgunun sonucu saklanmalı.** Metinsel istatistikler ve müşteri analitiği her açılışta yüz binlerce satırı grupluyordu; sonuçları 5 dakikalığına bellekte tutuyorum. Anlık olması gereken dashboard kartlarını önbelleğe almadım.
+- **Tutar, değişebilen bir değerden hesaplanmamalı.** Sipariş tutarı ürünün güncel fiyatından hesaplanınca fiyat güncellemesi geçmiş ciroyu da değiştiriyordu; sipariş anındaki fiyatı siparişte saklıyorum.
 - **Doğrusal model her veriye uymaz.** Sadakat skoru basamaklı bir kuralla hesaplandığı için doğrusal regresyon 100'lük skalada 260 gibi tahminler üretiyordu; karar ağacı tabanlı FastTree ile test verisinde R² 0,99'un üzerine çıktı.
 - **Zaman serisinde mevsimsellik için yeterli geçmiş gerekir.** 12 aylık veriyle model sadece "artıyor" diyebiliyordu; 36 ay verince Ocak-Şubat düşüşünü de yakaladı.
 
 ## Geliştirilebilecek yerler
 
-- Panelde giriş ve yetkilendirme yok; herkes bütün sayfalara erişebiliyor.
-- Siparişte satış anındaki fiyat tutulmuyor; tutar her zaman ürünün güncel fiyatından hesaplanıyor.
-- Sadakat ve şehir tahmini sayfaları tek bir ülke için (İtalya ve Almanya) yazılı; ülke seçilebilir hale getirilebilir.
-- Yapay zeka analizleri her sayfa açılışında yeniden isteniyor; sonuçlar veritabanında saklanıp tekrar kullanılabilir.
+- Bütün kullanıcılar aynı yetkide; rol bazlı yetkilendirme (yönetici / izleyici) eklenebilir.
+- E-posta doğrulama ve şifre sıfırlama yok.
+- Sipariş ve değerlendirme formlarında ürün ve müşteri numarası elle yazılıyor; aramalı seçim kutusu daha kullanışlı olur.
+- Otomatik testler yok; özellikle sadakat skoru ve tahmin hesapları için birim testleri yazılabilir.

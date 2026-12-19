@@ -40,6 +40,10 @@ namespace OrderInsight.Controllers
             return RedirectToAction("CategoryList");
         }
 
+        // Not: Silme işlemleri önceden link (GET) ile yapılıyordu. Veri silen bir adresin GET olması sakıncalı:
+        // tarayıcı ön yüklemesi ya da başka bir sitedeki bir resim etiketi bile kaydı sildirebilir. Bütün silmeleri POST'a çevirdim,
+        // listelerdeki "Sil" butonları artık küçük birer form ve silmeden önce onay soruyor.
+        [HttpPost]
         public IActionResult DeleteCategory(int id)
         {
             var value = _context.Categories.Find(id);

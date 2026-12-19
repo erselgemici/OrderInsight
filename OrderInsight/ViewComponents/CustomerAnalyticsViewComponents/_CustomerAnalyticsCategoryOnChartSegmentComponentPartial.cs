@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using OrderInsight.Context;
 
 namespace OrderInsight.ViewComponents.CustomerAnalyticsViewComponents
@@ -6,14 +7,34 @@ namespace OrderInsight.ViewComponents.CustomerAnalyticsViewComponents
     public class _CustomerAnalyticsCategoryOnChartSegmentComponentPartial : ViewComponent
     {
         private readonly OrderInsightContext _context;
+        private readonly IMemoryCache _cache;
 
-        public _CustomerAnalyticsCategoryOnChartSegmentComponentPartial(OrderInsightContext context)
+        public _CustomerAnalyticsCategoryOnChartSegmentComponentPartial(OrderInsightContext context, IMemoryCache cache)
         {
             _context = context;
+            _cache = cache;
         }
 
         public IViewComponentResult Invoke()
         {
+            // Sonuç 5 dakikalığına bellekte tutuluyor (nedeni StatisticsController.TextualStatistics içindeki notta yazıyor)
+            var data = _cache.GetOrCreate("CustomerCategoryChart", entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return ComputeCustomerCategoryChart();
+            })!;
+
+            // Hesaplanan değerleri view'ın okuduğu ViewData'ya aktarıyorum (ViewBag.X ile ViewData["X"] aynı şey)
+            foreach (var item in data)
+                ViewData[item.Key] = item.Value;
+
+            return View();
+        }
+
+        private Dictionary<string, object?> ComputeCustomerCategoryChart()
+        {
+            var data = new Dictionary<string, object?>();
+
             #region Statistics
 
             var today = DateTime.Today;
@@ -36,20 +57,20 @@ namespace OrderInsight.ViewComponents.CustomerAnalyticsViewComponents
             // Bugün henüz 3 farklı kategoriden sipariş gelmemiş olabilir, o yüzden tek tek kontrol ediliyor
             if (topCategoriesToday.Count > 0)
             {
-                ViewBag.TopCategory1Name = topCategoriesToday[0].CategoryName;
-                ViewBag.TopCategory1Count = topCategoriesToday[0].OrderCount;
+                data["TopCategory1Name"] = topCategoriesToday[0].CategoryName;
+                data["TopCategory1Count"] = topCategoriesToday[0].OrderCount;
             }
 
             if (topCategoriesToday.Count > 1)
             {
-                ViewBag.TopCategory2Name = topCategoriesToday[1].CategoryName;
-                ViewBag.TopCategory2Count = topCategoriesToday[1].OrderCount;
+                data["TopCategory2Name"] = topCategoriesToday[1].CategoryName;
+                data["TopCategory2Count"] = topCategoriesToday[1].OrderCount;
             }
 
             if (topCategoriesToday.Count > 2)
             {
-                ViewBag.TopCategory3Name = topCategoriesToday[2].CategoryName;
-                ViewBag.TopCategory3Count = topCategoriesToday[2].OrderCount;
+                data["TopCategory3Name"] = topCategoriesToday[2].CategoryName;
+                data["TopCategory3Count"] = topCategoriesToday[2].OrderCount;
             }
 
             #endregion
@@ -98,12 +119,12 @@ namespace OrderInsight.ViewComponents.CustomerAnalyticsViewComponents
                 data = years.Select(y => filteredData.FirstOrDefault(cd => cd.CategoryName == category && cd.Year == y)?.OrderCount ?? 0).ToList()
             }).ToList();
 
-            ViewBag.Years = years;
-            ViewBag.Series = chartSeries;
+            data["Years"] = years;
+            data["Series"] = chartSeries;
 
             #endregion
 
-            return View();
+            return data;
         }
     }
 }

@@ -1,0 +1,28 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Giriş";
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+}
+
+<div class="auth-subtitle">Panele girmek için giriş yapın</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<form method="post" asp-controller="Login" asp-action="Index">
+    @* Giriş yaptıktan sonra kullanıcının asıl gitmek istediği sayfaya dönebilmek için *@
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    <label>Kullanıcı Adı ya da E-posta</label>
+    <input type="text" asp-for="UserName" class="form-control" autofocus autocomplete="username" />
+
+    <label>Şifre</label>
+    <input type="password" asp-for="Password" class="form-control password-field" autocomplete="current-password" />
+
+    <label class="auth-check"><input type="checkbox" id="showPassword" /> Şifreyi göster</label>
+    <label class="auth-check"><input type="checkbox" asp-for="RememberMe" /> Beni hatırla</label>
+
+    <button class="btn-auth">Giriş Yap</button>
+</form>

@@ -21,10 +21,10 @@ namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
             ViewBag.GetCustomerCity = _context.Customers.Where(x => x.CustomerId == id).Select(y => y.CustomerCity).FirstOrDefault();
 
             // Not: Şehir ve toplam harcama view tarafında sabit yazılmıştı ("İstanbul" ve "48747.67 €").
-            // Şehri yukarıdaki ViewBag'den, harcamayı da iptal edilmeyen siparişlerin (adet x birim fiyat) toplamından alıyorum.
+            // Şehri yukarıdaki ViewBag'den, harcamayı da iptal edilmeyen siparişlerin (adet x sipariş anındaki birim fiyat) toplamından alıyorum.
             var totalSpent = _context.Orders
                 .Where(x => x.CustomerId == id && x.OrderStatus != "İptal Edildi")
-                .Sum(x => x.Quantity * x.Product.UnitPrice);
+                .Sum(x => x.Quantity * x.UnitPrice);
 
             ViewBag.TotalSpentMoney = Math.Round(totalSpent, 2);
 

@@ -1,29 +1,30 @@
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using OrderInsight.Context;
+using OrderInsight.Entities;
 using OrderInsight.Models;
+using OrderInsight.Services;
 
 namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
 {
     public class _CustomerDetailAIAnalysisByLastOrdersComponentPartial : ViewComponent
     {
         private readonly OrderInsightContext _context;
-        private readonly IHttpClientFactory _httpClientFactory;
-        private readonly IConfiguration _configuration;
+        private readonly OpenAIService _openAIService;
 
-        public _CustomerDetailAIAnalysisByLastOrdersComponentPartial(OrderInsightContext context, IHttpClientFactory httpClientFactory, IConfiguration configuration)
+        public _CustomerDetailAIAnalysisByLastOrdersComponentPartial(OrderInsightContext context, OpenAIService openAIService)
         {
             _context = context;
-            _httpClientFactory = httpClientFactory;
-            _configuration = configuration;
+            _openAIService = openAIService;
         }
 
         public async Task<IViewComponentResult> InvokeAsync(int id)
         {
+            ViewBag.CustomerId = id;
+
             //Müşteri Bilgisi
             var customer = _context.Customers
                 .Where(c => c.CustomerId == id)
@@ -31,9 +32,7 @@ namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
                 .FirstOrDefault();
 
             //Müşterinin Son 20 Siparişi
-            // Not: Müşteri ve siparişleri tek sorguda iç içe Select ile çekiliyordu. Ayrı sorguya aldım,
-            // hem daha okunaklı hem de aynı listeyi sayfanın altındaki tabloda da gösteriyorum
-            // (yapay zekaya hangi verinin gittiği ekranda görünsün diye).
+            // Not: Aynı listeyi sayfanın altındaki tabloda da gösteriyorum (yapay zekaya hangi verinin gittiği ekranda görünsün diye).
             var orders = _context.Orders
                 .Where(o => o.CustomerId == id)
                 .OrderByDescending(o => o.OrderDate)
@@ -44,8 +43,8 @@ namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
                     Product = o.Product.ProductName,
                     Category = o.Product.Category.CategoryName,
                     Quantity = o.Quantity,
-                    UnitPrice = o.Product.UnitPrice,
-                    TotalPrice = o.Quantity * o.Product.UnitPrice
+                    UnitPrice = o.UnitPrice,
+                    TotalPrice = o.Quantity * o.UnitPrice
                 })
                 .ToList();
 
@@ -57,12 +56,16 @@ namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
                 return View();
             }
 
-            // Not: Api anahtarı kodun içinde düz metin olarak duruyordu. User Secrets'a taşıdım (OpenAI:ApiKey).
-            // Anahtar tanımlı değilse OpenAI'a hiç istek atmıyorum, sayfada bilgilendirme mesajı çıkıyor.
-            var apiKey = _configuration["OpenAI:ApiKey"];
-            if (string.IsNullOrWhiteSpace(apiKey))
+            // Not: Önce veritabanına bakıyorum. Bu müşteri için daha önce analiz üretildiyse OpenAI'a tekrar istek atmıyorum.
+            // Kullanıcı "Analizi Yenile" derse kayıt siliniyor (CustomerDetailController.RefreshAnalysis) ve burası yeniden üretiyor.
+            var saved = await _context.CustomerAnalyses
+                .Where(x => x.CustomerId == id && x.AnalysisType == AnalysisTypes.Order)
+                .OrderByDescending(x => x.CustomerAnalysisId)
+                .FirstOrDefaultAsync();
+
+            if (saved != null)
             {
-                ViewBag.AnalysisInfo = "Yapay zeka analizi için OpenAI anahtarı tanımlı değil. Anahtarı User Secrets'a \"OpenAI:ApiKey\" adıyla ekledikten sonra bu alanda müşterinin alışveriş analizi görünecek.";
+                ShowAnalysis(saved);
                 return View();
             }
 
@@ -71,7 +74,7 @@ namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
             var jsonData = JsonSerializer.Serialize(new { customer.CustomerName, customer.CustomerSurname, Orders = orders }, jsonOptions);
 
             //Prompt Yazımı
-            // Not: Cevabı <h4> başlıklarıyla istememizin sebebi, aşağıda metni bu başlıklardan bölüp 6 ayrı karta dağıtmak.
+            // Not: Cevabı <h4> başlıklarıyla istememizin sebebi, metni bu başlıklardan bölüp 6 ayrı karta dağıtmak.
             string prompt = $@"
 ⚠️ Çok önemli:
 Kesinlikle ``` (backtick) veya kod bloğu verme.
@@ -125,62 +128,40 @@ Veri:
 {jsonData}
 ";
 
-            //OpenAI Api İsteği
-            var httpClient = _httpClientFactory.CreateClient();
-            httpClient.Timeout = TimeSpan.FromSeconds(60);
-            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            var result = await _openAIService.GetCompletionAsync("You are a senior marketing data analyst.", prompt);
 
-            var requestBody = new
+            if (!result.Success)
             {
-                model = _configuration["OpenAI:Model"] ?? "gpt-4o-mini",
-                messages = new[]
-                {
-                    new {role="system",content="You are a senior marketing data analyst."},
-                    new {role="user",content=prompt},
-                },
-                temperature = 0.5
+                ViewBag.AnalysisInfo = result.Error;
+                return View();
+            }
+
+            // Üretilen analizi veritabanına kaydediyorum, sonraki açılışlarda OpenAI'a gidilmeyecek
+            var analysis = new CustomerAnalysis
+            {
+                CustomerId = id,
+                AnalysisType = AnalysisTypes.Order,
+                Content = result.Content,
+                CreatedDate = DateTime.Now
             };
+            _context.CustomerAnalyses.Add(analysis);
+            await _context.SaveChangesAsync();
 
-            var jsonRequest = JsonSerializer.Serialize(requestBody);
-            var content = new StringContent(jsonRequest, Encoding.UTF8, "application/json");
-
-            try
-            {
-                //İsteği Gönderme
-                var response = await httpClient.PostAsync("https://api.openai.com/v1/chat/completions", content);
-                var responseString = await response.Content.ReadAsStringAsync();
-
-                // Not: Anahtar yanlışsa ya da kota bittiyse cevapta "choices" alanı olmuyor ve eski kod burada patlıyordu.
-                if (!response.IsSuccessStatusCode)
-                {
-                    ViewBag.AnalysisInfo = $"OpenAI servisi hata döndü ({(int)response.StatusCode}). Api anahtarını ve kullanım kotasını kontrol edin.";
-                    return View();
-                }
-
-                //Json Cevabı Ayrıştır
-                var doc = JsonDocument.Parse(responseString);
-                var completion = doc.RootElement
-                    .GetProperty("choices")[0]
-                    .GetProperty("message")
-                    .GetProperty("content")
-                    .GetString() ?? "";
-
-                // Cevabı <h4> başlıklarından bölüp her bölümü ayrı bir karta veriyorum (ilk parça boş geliyor, o yüzden 1'den başlıyor)
-                string[] sections = completion.Split("<h4>");
-                ViewBag.AnalysisSection1 = "<h4>" + sections.ElementAtOrDefault(1);
-                ViewBag.AnalysisSection2 = "<h4>" + sections.ElementAtOrDefault(2);
-                ViewBag.AnalysisSection3 = "<h4>" + sections.ElementAtOrDefault(3);
-                ViewBag.AnalysisSection4 = "<h4>" + sections.ElementAtOrDefault(4);
-                ViewBag.AnalysisSection5 = "<h4>" + sections.ElementAtOrDefault(5);
-                ViewBag.AnalysisSection6 = "<h4>" + sections.ElementAtOrDefault(6);
-            }
-            catch (Exception)
-            {
-                // İnternet yoksa ya da istek zaman aşımına uğradıysa sayfanın geri kalanı yine açılsın
-                ViewBag.AnalysisInfo = "OpenAI servisine ulaşılamadı. İnternet bağlantısını kontrol edip sayfayı yenileyin.";
-            }
-
+            ShowAnalysis(analysis);
             return View();
+        }
+
+        // Cevabı <h4> başlıklarından bölüp her bölümü ayrı bir karta veriyorum (ilk parça boş geliyor, o yüzden 1'den başlıyor)
+        private void ShowAnalysis(CustomerAnalysis analysis)
+        {
+            string[] sections = analysis.Content.Split("<h4>");
+            ViewBag.AnalysisSection1 = "<h4>" + sections.ElementAtOrDefault(1);
+            ViewBag.AnalysisSection2 = "<h4>" + sections.ElementAtOrDefault(2);
+            ViewBag.AnalysisSection3 = "<h4>" + sections.ElementAtOrDefault(3);
+            ViewBag.AnalysisSection4 = "<h4>" + sections.ElementAtOrDefault(4);
+            ViewBag.AnalysisSection5 = "<h4>" + sections.ElementAtOrDefault(5);
+            ViewBag.AnalysisSection6 = "<h4>" + sections.ElementAtOrDefault(6);
+            ViewBag.AnalysisDate = analysis.CreatedDate;
         }
     }
 }

@@ -21,6 +21,17 @@ namespace OrderInsight.Models
             { "Bulgaristan", (42.6977, 23.3219) }
         };
 
+        // Ülke adından bayrak görseli için iki harfli ülke kodu (flagcdn.com adreslerinde kullanılıyor)
+        private static readonly Dictionary<string, string> _isoCodes = new()
+        {
+            { "Türkiye", "tr" }, { "Fransa", "fr" }, { "Almanya", "de" }, { "İspanya", "es" }, { "İtalya", "it" },
+            { "Hollanda", "nl" }, { "Belçika", "be" }, { "Avusturya", "at" }, { "Macaristan", "hu" }, { "Polonya", "pl" },
+            { "Slovakya", "sk" }, { "Sırbistan", "rs" }, { "Bulgaristan", "bg" }
+        };
+
+        public static string? GetIsoCode(string country)
+            => country != null && _isoCodes.ContainsKey(country) ? _isoCodes[country] : null;
+
         public static double GetLat(string country)
             => _coords.ContainsKey(country) ? _coords[country].Lat : 0;
 

@@ -18,7 +18,11 @@
             @await Component.InvokeAsync("_NavbarTasksComponentPartial")
         
 
-            <li><a href="/Dashboard/Index/" class="mega-menu xs-hide" data-close="true"><i class="zmdi zmdi-power"></i></a></li>
+            @* Not: Çıkış butonu dashboard'a link veriyordu. Çıkış işlemi oturumu değiştirdiği için GET linki yerine POST formu olarak yazdım. *@
+            <li>
+                <form method="post" asp-controller="Login" asp-action="LogOut" id="logoutForm" style="display:none;"></form>
+                <a href="javascript:void(0);" class="mega-menu xs-hide" data-close="true" title="Çıkış Yap" onclick="document.getElementById('logoutForm').submit();"><i class="zmdi zmdi-power"></i></a>
+            </li>
             <li class=""><a href="javascript:void(0);" class="js-right-sidebar" data-close="true"><i class="zmdi zmdi-settings zmdi-hc-spin"></i></a></li>
         </ul>
     </div>

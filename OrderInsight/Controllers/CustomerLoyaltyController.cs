@@ -4,11 +4,16 @@ using OrderInsight.Context;
 using OrderInsight.Dtos.LoyaltyDtos;
 using OrderInsight.Dtos.LoyaltyMLDtos;
 using OrderInsight.Entities;
+using OrderInsight.Models;
 
 namespace OrderInsight.Controllers
 {
+    // Not: Bu sayfalar önce sadece İtalya'nın 8 şehri için yazılmıştı (ülke ve şehirler kodun içinde sabitti).
+    // Ülke ve şehir artık sayfadaki filtreden seçiliyor, liste de sayfalanıyor.
     public class CustomerLoyaltyController : Controller
     {
+        private const int PageSize = 25;
+
         private readonly OrderInsightContext _context;
         private readonly MLContext _mlContext;
         private readonly string _modelPath;
@@ -23,17 +28,11 @@ namespace OrderInsight.Controllers
             _modelPath = Path.Combine(environment.WebRootPath, "mlmodels", "LoyaltyScoreModel.zip");
         }
 
-        public IActionResult ItalyLoyaltyScore()
+        public IActionResult LoyaltyScore(string? country, string? city, int page = 1)
         {
-            var loyaltScores = GetLoyaltyCustomers()
-                .Select(c => new
-                {
-                    CustomerName = c.CustomerName + " " + c.CustomerSurname,
-                    TotalOrders = c.Orders.Count(),
-                    TotalSpent = c.Orders.Sum(o => o.Quantity * o.Product.UnitPrice),
-                    LastOrderDate = c.Orders.Max(o => (DateTime?)o.OrderDate)
-                })
-                .AsEnumerable()
+            country = PrepareFilters(country, ref city);
+
+            var loyaltScores = GetCustomerSummaries(country, city)
                 .Select(x =>
                 {
                     var daySinceLastOrder = (x.LastOrderDate.HasValue)
@@ -45,31 +44,32 @@ namespace OrderInsight.Controllers
 
                     return new LoyaltyScoreDto
                     {
+                        CustomerId = x.CustomerId,
                         CustomerName = x.CustomerName,
+                        City = x.City,
                         TotalOrders = x.TotalOrders,
                         TotalSpent = Math.Round(x.TotalSpent, 2),
                         LastOrderDate = x.LastOrderDate,
                         LoyaltyScore = Math.Round(loyaltyScore, 2)
                     };
-                }).OrderByDescending(x => x.LoyaltyScore).ToList();
+                }).OrderByDescending(x => x.LoyaltyScore).ThenByDescending(x => x.TotalSpent).ToList();
 
-            return View(loyaltScores);
+            // Özet kartları: skorlara göre müşterileri üç gruba ayırıyorum
+            ViewBag.TotalCustomers = loyaltScores.Count;
+            ViewBag.LoyalCount = loyaltScores.Count(x => x.LoyaltyScore >= 80);
+            ViewBag.PotentialCount = loyaltScores.Count(x => x.LoyaltyScore >= 50 && x.LoyaltyScore < 80);
+            ViewBag.RiskyCount = loyaltScores.Count(x => x.LoyaltyScore < 50);
+            ViewBag.AverageScore = loyaltScores.Count == 0 ? 0 : Math.Round(loyaltScores.Average(x => x.LoyaltyScore), 1);
+
+            return View(GetPage(loyaltScores, page, "LoyaltyScore", country, city));
         }
 
-        public IActionResult ItalyLoyaltyScoreWithML()
+        public IActionResult LoyaltyScoreWithML(string? country, string? city, int page = 1)
         {
-            //İtalya'daki Belli Şehirlerin Müşteri Özetleri
-            // Not: Önceden Include ile müşterilerin bütün siparişleri ve ürünleri belleğe çekilip toplamlar C# tarafında alınıyordu.
-            // Toplamları (sipariş sayısı, harcama, son tarih) veritabanına hesaplatıyorum, uygulamaya müşteri başına tek satır geliyor.
-            var data = GetLoyaltyCustomers()
-              .Select(c => new
-              {
-                  CustomerName = c.CustomerName + " " + c.CustomerSurname,
-                  TotalOrders = c.Orders.Count(),
-                  TotalSpent = c.Orders.Sum(o => o.Quantity * o.Product.UnitPrice),
-                  LastOrderDate = c.Orders.Max(o => (DateTime?)o.OrderDate)
-              })
-              .AsEnumerable()
+            country = PrepareFilters(country, ref city);
+
+            //Seçilen Ülke / Şehirdeki Müşterilerin Özetleri
+            var data = GetCustomerSummaries(country, city)
               .Select(c =>
               {
                   //Son siparişin üzerinden kaç gün geçtiğini hesaplama (hiç siparişi yoksa 999 gün sayıyorum)
@@ -96,9 +96,12 @@ namespace OrderInsight.Controllers
                   };
               }).ToList();
 
-            // Eğitecek veri yoksa model kurulamaz, boş tabloyla sayfayı açıyorum
-            if (data.Count < 10)
-                return View(new List<ResultLoyaltyScoreMLDto>());
+            // Not: Çok az müşteriyle model eğitmek anlamlı değil (eğitim / test ayrımı bile yapılamıyor), bilgi mesajıyla boş tablo gösteriyorum
+            if (data.Count < 50)
+            {
+                ViewBag.Info = $"Seçilen filtrede {data.Count} müşteri var. Model eğitmek için en az 50 müşteri gerekiyor; şehir filtresini kaldırıp tekrar deneyin.";
+                return View(GetPage(new List<ResultLoyaltyScoreMLDto>(), 1, "LoyaltyScoreWithML", country, city));
+            }
 
             //ML İşlemleri
             IDataView dataView = _mlContext.Data.LoadFromEnumerable(data);
@@ -161,32 +164,97 @@ namespace OrderInsight.Controllers
                     // Model nadiren 100'ün birkaç küsurat üstünde ya da 0'ın altında değer üretebiliyor, skalanın dışına taşmasın
                     PredictedLoyaltyScore = Math.Round(Math.Clamp(prediction.LoyaltyScore, 0, 100), 2)
                 };
-            }).OrderByDescending(x => x.PredictedLoyaltyScore).ToList();
+            }).OrderByDescending(x => x.PredictedLoyaltyScore).ThenByDescending(x => x.Monetary).ToList();
 
-            return View(results);
+            return View(GetPage(results, page, "LoyaltyScoreWithML", country, city));
         }
 
-        //Sadakat Analizi Yapılan Müşteriler (İtalya'daki belli şehirler)
-        // Not: Bu filtre iki metotta ayrı ayrı yazılıydı ve ilkinde parantez eksikti:
-        //   ülke == "İtalya" && şehir == "Parma" || şehir == "Bologna" || ...
-        // && işlemi || işleminden önce çalıştığı için ülke şartı sadece Parma'ya uygulanıyordu.
-        // Şehirleri paranteze alıp filtreyi tek bir metoda topladım, iki sayfa da aynı müşteri listesini kullanıyor.
-        private IQueryable<Customer> GetLoyaltyCustomers()
+        #region Yardımcı Metotlar
+
+        private class CustomerSummary
         {
-            return _context.Customers
-                .Where(c => c.CustomerCountry == "İtalya" &&
-                (c.CustomerCity == "Parma" ||
-                 c.CustomerCity == "Bologna" ||
-                 c.CustomerCity == "Como" ||
-                 c.CustomerCity == "Siena" ||
-                 c.CustomerCity == "Verona" ||
-                 c.CustomerCity == "Bergamo" ||
-                 c.CustomerCity == "Bari" ||
-                 c.CustomerCity == "Venedik"));
+            public int CustomerId { get; set; }
+            public string CustomerName { get; set; }
+            public string City { get; set; }
+            public int TotalOrders { get; set; }
+            public double TotalSpent { get; set; }
+            public DateTime? LastOrderDate { get; set; }
         }
 
-        //Yardımcı Skor Metotlarının Hazırlanması
-        // Not: İlk metotta bu switch'lerin aynısı metodun içinde bir kez daha yazılmıştı, iki metot da artık bunları kullanıyor.
+        // Not: Önceden Include ile müşterilerin bütün siparişleri ve ürünleri belleğe çekilip toplamlar C# tarafında alınıyordu.
+        // Toplamları (sipariş sayısı, harcama, son tarih) veritabanına hesaplatıyorum, uygulamaya müşteri başına tek satır geliyor.
+        // Ayrıca eski filtrede parantez hatası vardı (ülke == "İtalya" && şehir == "Parma" || şehir == "Bologna" || ...):
+        // && işlemi || işleminden önce çalıştığı için ülke şartı sadece ilk şehre uygulanıyordu.
+        private List<CustomerSummary> GetCustomerSummaries(string country, string? city)
+        {
+            var query = _context.Customers.Where(c => c.CustomerCountry == country);
+
+            if (!string.IsNullOrEmpty(city))
+                query = query.Where(c => c.CustomerCity == city);
+
+            return query
+                .Select(c => new CustomerSummary
+                {
+                    CustomerId = c.CustomerId,
+                    CustomerName = c.CustomerName + " " + c.CustomerSurname,
+                    City = c.CustomerCity,
+                    TotalOrders = c.Orders.Count(),
+                    // İptal edilen siparişler harcama sayılmıyor
+                    TotalSpent = c.Orders.Where(o => o.OrderStatus != "İptal Edildi").Sum(o => o.Quantity * o.UnitPrice),
+                    LastOrderDate = c.Orders.Max(o => (DateTime?)o.OrderDate)
+                })
+                .ToList();
+        }
+
+        // Filtre kutularını (ülke ve şehir listeleri) doldurur, geçerli ülkeyi döner.
+        // Adres çubuğundan olmayan bir ülke / şehir yazılırsa varsayılana düşüyor.
+        private string PrepareFilters(string? country, ref string? city)
+        {
+            var countries = _context.Customers.Select(x => x.CustomerCountry).Distinct().ToList()
+                // Sıralamayı bellekte yapıyorum ki İ, Ş, Ü gibi harfler Türkçe alfabeye göre doğru yere gelsin
+                .OrderBy(x => x, StringComparer.CurrentCulture).ToList();
+
+            if (string.IsNullOrEmpty(country) || !countries.Contains(country))
+                country = countries.Contains("İtalya") ? "İtalya" : countries.FirstOrDefault() ?? "";
+
+            var selectedCountry = country;
+            var cities = _context.Customers
+                .Where(x => x.CustomerCountry == selectedCountry)
+                .Select(x => x.CustomerCity)
+                .Distinct()
+                .OrderBy(x => x)
+                .ToList();
+
+            if (!string.IsNullOrEmpty(city) && !cities.Contains(city))
+                city = null;
+
+            ViewBag.Countries = countries;
+            ViewBag.Cities = cities;
+            ViewBag.SelectedCountry = country;
+            ViewBag.SelectedCity = city;
+            ViewBag.FlagCode = CountryCoordinates.GetIsoCode(country);
+
+            return country;
+        }
+
+        // Not: Skor hesaplamak için filtredeki bütün müşteriler gerekiyor (sıralama skora göre), o yüzden sayfalama
+        // burada bellekte yapılıyor. Ekrana sadece o sayfanın 25 satırı basılıyor; eskiden binlerce satır tek sayfadaydı.
+        private List<T> GetPage<T>(List<T> items, int page, string action, string country, string? city)
+        {
+            int totalPages = Math.Max(1, (int)Math.Ceiling(items.Count / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+
+            var baseUrl = $"/CustomerLoyalty/{action}?country={Uri.EscapeDataString(country)}";
+            if (!string.IsNullOrEmpty(city))
+                baseUrl += $"&city={Uri.EscapeDataString(city)}";
+
+            ViewBag.Pager = new PagerViewModel { CurrentPage = page, TotalPages = totalPages, BaseUrl = baseUrl };
+            ViewBag.FirstRowNumber = (page - 1) * PageSize;
+
+            return items.Skip((page - 1) * PageSize).Take(PageSize).ToList();
+        }
+
+        //Skor Metotları
         private static double RecencyScore(double days) => days switch
         {
             <= 30 => 100,
@@ -215,5 +283,7 @@ namespace OrderInsight.Controllers
             >= 100 => 20,
             _ => 10
         };
+
+        #endregion
     }
 }

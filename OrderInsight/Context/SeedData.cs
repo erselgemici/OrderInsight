@@ -200,6 +200,7 @@ namespace OrderInsight.Context
             public int CustomerId;
             public int ProductId;
             public int Quantity;
+            public double UnitPrice;
             public byte Payment;
             public byte Status;
             public sbyte Note;
@@ -231,8 +232,10 @@ namespace OrderInsight.Context
                 .ToList();
 
             var productList = context.Products
-                .Select(x => new { x.ProductId, CategoryName = x.Category.CategoryName })
+                .Select(x => new { x.ProductId, x.UnitPrice, CategoryName = x.Category.CategoryName })
                 .ToList();
+
+            var productPrices = productList.ToDictionary(x => x.ProductId, x => x.UnitPrice);
 
             if (customerList.Count == 0 || productList.Count == 0)
                 return;
@@ -345,6 +348,7 @@ namespace OrderInsight.Context
                         CustomerId = customerId,
                         ProductId = productId,
                         Quantity = PickQuantity(random),
+                        UnitPrice = PriceAt(productPrices[productId], (to - date).TotalDays),
                         Payment = (byte)PickWeighted(paymentWeights, random),
                         Status = status,
                         Note = random.NextDouble() < 0.08 ? (sbyte)random.Next(SeedCatalog.OrderNotes.Length) : (sbyte)-1
@@ -371,6 +375,7 @@ namespace OrderInsight.Context
                 CustomerId = x.CustomerId,
                 ProductId = x.ProductId,
                 Quantity = x.Quantity,
+                UnitPrice = x.UnitPrice,
                 PaymentMethod = SeedCatalog.PaymentMethods[x.Payment],
                 OrderStatus = SeedCatalog.OrderStatuses[x.Status],
                 OrderNotes = x.Note >= 0 ? SeedCatalog.OrderNotes[x.Note] : ""
@@ -475,6 +480,14 @@ namespace OrderInsight.Context
         {
             var weights = ageInDays < 1 ? StatusToday : ageInDays < 3 ? StatusFewDays : ageInDays < 7 ? StatusThisWeek : StatusOld;
             return (byte)PickWeighted(weights, random);
+        }
+
+        // Not: Siparişte "sipariş anındaki fiyat" tutuluyor. Geçmiş siparişler bugünkü fiyatla aynı olmasın diye
+        // eskiye gittikçe fiyatı yılda yaklaşık %4 düşürüyorum (fiyatlar zamanla artmış gibi).
+        private static double PriceAt(double currentPrice, double ageInDays)
+        {
+            var factor = Math.Max(0.80, 1 - 0.04 * (ageInDays / 365.0));
+            return Math.Round(currentPrice * factor, 2);
         }
 
         private static int PickQuantity(Random random)

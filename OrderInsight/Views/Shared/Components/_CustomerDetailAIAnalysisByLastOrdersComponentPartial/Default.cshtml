@@ -11,6 +11,15 @@
 }
 else
 {
+    @* Analiz veritabanında saklanıyor. Ne zaman üretildiğini gösteriyorum; "Yenile" denirse kayıt silinip OpenAI'dan yeniden isteniyor. *@
+    <div class="row clearfix">
+        <div class="col-md-12">
+            <form method="post" asp-controller="CustomerDetail" asp-action="RefreshAnalysis" asp-route-id="@ViewBag.CustomerId" asp-route-type="Order" class="m-b-15">
+                <span class="text-muted">Analiz tarihi: @ViewBag.AnalysisDate.ToString("dd MMM yyyy HH:mm")</span>
+                <button class="btn btn-sm btn-default m-l-10" onclick="return confirm('Analiz yeniden üretilecek. Devam edilsin mi?');">Analizi Yenile</button>
+            </form>
+        </div>
+    </div>
     <div class="row clearfix">
         <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection1)</div></div></div>
         <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection2)</div></div></div>

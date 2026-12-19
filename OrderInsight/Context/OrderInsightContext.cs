@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OrderInsight.Entities;
 
 namespace OrderInsight.Context
 {
-    public class OrderInsightContext : DbContext
+    // Not: Giriş sistemi eklenince context'i IdentityDbContext'ten türettim. Böylece kullanıcı ve rol tabloları
+    // (AspNetUsers, AspNetRoles...) aynı veritabanında, aynı migration'larla yönetiliyor.
+    public class OrderInsightContext : IdentityDbContext<AppUser, AppRole, int>
     {
         public OrderInsightContext(DbContextOptions<OrderInsightContext> options) : base(options)
         {
@@ -15,9 +18,13 @@ namespace OrderInsight.Context
         public DbSet<Order> Orders { get; set; }
         public DbSet<Review> Reviews { get; set; }
         public DbSet<Message> Messages { get; set; }
+        public DbSet<CustomerAnalysis> CustomerAnalyses { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // Identity tablolarının ayarları base sınıfta yapılıyor, bu satır silinirse migration hata verir
+            base.OnModelCreating(modelBuilder);
+
             // Not: Dashboard'daki sorguların neredeyse hepsi OrderDate'e göre filtreliyor (bugün, son 7 gün, son 6 ay...).
             // Yüz binlerce satırda index olmadan her sorgu tüm tabloyu tarıyordu, o yüzden OrderDate'e index ekledim.
             modelBuilder.Entity<Order>().HasIndex(x => x.OrderDate);
@@ -31,6 +38,10 @@ namespace OrderInsight.Context
             modelBuilder.Entity<Customer>().Property(x => x.CustomerCountry).HasMaxLength(60);
             modelBuilder.Entity<Customer>().Property(x => x.CustomerCity).HasMaxLength(60);
             modelBuilder.Entity<Customer>().HasIndex(x => new { x.CustomerCountry, x.CustomerCity });
+
+            // Bir müşterinin belli türdeki analizi tek sorguda bulunabilsin
+            modelBuilder.Entity<CustomerAnalysis>().Property(x => x.AnalysisType).HasMaxLength(20);
+            modelBuilder.Entity<CustomerAnalysis>().HasIndex(x => new { x.CustomerId, x.AnalysisType });
         }
     }
 }

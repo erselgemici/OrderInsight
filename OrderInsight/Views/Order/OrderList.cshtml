@@ -53,14 +53,16 @@
                                         <th>@item.OrderId</th>
                                         <td>@item.Product.ProductName</td>
                                         <td>@item.Customer.CustomerName @item.Customer.CustomerSurname</td>
-                                        <td>@item.Product.UnitPrice.ToString("N2") €</td>
+                                        <td>@item.UnitPrice.ToString("N2") €</td>
                                         <td>@item.Quantity</td>
-                                        <td>@((item.Product.UnitPrice * item.Quantity).ToString("N2")) €</td>
+                                        <td>@((item.UnitPrice * item.Quantity).ToString("N2")) €</td>
                                         <td>@item.PaymentMethod</td>
                                         <td>@item.OrderStatus</td>
                                         <td>@item.OrderDate.ToString("dd MMM yyyy HH:mm")</td>
                                         <td>
-                                            <a href="/Order/DeleteOrder/@item.OrderId" class="btn btn-danger btn-sm">Sil</a>
+                                            <form method="post" asp-controller="Order" asp-action="DeleteOrder" asp-route-id="@item.OrderId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
+                                                <button class="btn btn-danger btn-sm">Sil</button>
+                                            </form>
                                         </td>
                                         <td>
                                             <a href="/Order/UpdateOrder/@item.OrderId" class="btn btn-success btn-sm">Güncelle</a>

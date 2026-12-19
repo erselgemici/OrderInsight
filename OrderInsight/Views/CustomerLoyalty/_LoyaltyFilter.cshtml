@@ -1,0 +1,30 @@
+@* Ülke / şehir filtresi. İki sadakat sayfası da bunu kullanıyor; form GET ile gönderildiği için seçim adres çubuğuna yazılıyor
+   (sayfa yenilenince ya da link paylaşılınca filtre kaybolmuyor). Ülke değişince form kendiliğinden gönderiliyor. *@
+@{
+    var countries = (List<string>)ViewBag.Countries;
+    var cities = (List<string>)ViewBag.Cities;
+    string selectedCountry = ViewBag.SelectedCountry;
+    string selectedCity = ViewBag.SelectedCity;
+}
+
+<form method="get" class="row clearfix m-b-15">
+    <div class="col-lg-3 col-md-4 col-sm-6">
+        <label>Ülke</label>
+        <select name="country" class="form-control" onchange="this.form.city.value=''; this.form.submit();">
+            @foreach (var item in countries)
+            {
+                <option value="@item" selected="@(item == selectedCountry)">@item</option>
+            }
+        </select>
+    </div>
+    <div class="col-lg-3 col-md-4 col-sm-6">
+        <label>Şehir</label>
+        <select name="city" class="form-control" onchange="this.form.submit();">
+            <option value="">Tüm şehirler</option>
+            @foreach (var item in cities)
+            {
+                <option value="@item" selected="@(item == selectedCity)">@item</option>
+            }
+        </select>
+    </div>
+</form>

@@ -29,7 +29,7 @@ namespace OrderInsight.ViewComponents.DashboardViewComponents
                     Quantity = o.Quantity,
                     PaymentMethod = o.PaymentMethod,
                     OrderStatus = o.OrderStatus,
-                    UnitPrice = o.Product.UnitPrice
+                    UnitPrice = o.UnitPrice
                 })
                 .ToList();
             return View(last5Orders);

@@ -71,7 +71,9 @@
                                             </button>
                                         </td>
                                         <td>
-                                            <a href="/Message/DeleteMessage/@item.MessageId" class="btn btn-danger btn-sm">Sil</a>
+                                            <form method="post" asp-controller="Message" asp-action="DeleteMessage" asp-route-id="@item.MessageId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
+                                                <button class="btn btn-danger btn-sm">Sil</button>
+                                            </form>
                                         </td>
                                         <td>
                                             <a href="/Message/UpdateMessage/@item.MessageId" class="btn btn-success btn-sm">Güncelle</a>

@@ -1,9 +1,9 @@
 @model List<LoyaltyScoreDto>
 
 @{
-    ViewData["Title"] = "ItalyLoyaltyScore";
+    ViewData["Title"] = "LoyaltyScore";
     Layout = "~/Views/AdminLayout/Index.cshtml";
-    int count = 0;
+    int count = ViewBag.FirstRowNumber;
 }
 
 <section class="content">
@@ -12,11 +12,13 @@
         <div class="row">
             <div class="col-lg-7 col-md-6 col-sm-12">
                 <h2>
-                    <img src="https://flagcdn.com/w20/it.png"
-                         title="İtalya"
-                         alt="İtalya Bayrağı"
-                         style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
-                   İtalya Müşteri Sadakat (Loyalty) Skoru Tablosu
+                    @if (ViewBag.FlagCode != null)
+                    {
+                        <img src="https://flagcdn.com/w20/@(ViewBag.FlagCode).png"
+                             alt="@ViewBag.SelectedCountry"
+                             style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
+                    }
+                    @ViewBag.SelectedCountry Müşteri Sadakat (Loyalty) Skoru Tablosu
                     <small class="text-muted">Bu tablo; son alışveriş tarihi, sipariş sayısı ve toplam harcama kriterlerine göre hesaplanmıştır.</small>
                 </h2>
             </div>
@@ -31,16 +33,36 @@
     </div>
 
     <div class="container-fluid">
+
+        @* Özet: skorlara göre müşteri grupları *@
+        <div class="row clearfix">
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="card"><div class="body text-center"><h3 class="m-t-0 m-b-0">@ViewBag.TotalCustomers.ToString("N0")</h3><span class="text-muted">Müşteri (Ortalama Skor: @ViewBag.AverageScore)</span></div></div>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="card"><div class="body text-center"><h3 class="m-t-0 m-b-0 text-success">@ViewBag.LoyalCount.ToString("N0")</h3><span class="text-muted">Sadık (80 ve üzeri)</span></div></div>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="card"><div class="body text-center"><h3 class="m-t-0 m-b-0 text-warning">@ViewBag.PotentialCount.ToString("N0")</h3><span class="text-muted">Potansiyel (50 - 80)</span></div></div>
+            </div>
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="card"><div class="body text-center"><h3 class="m-t-0 m-b-0 text-danger">@ViewBag.RiskyCount.ToString("N0")</h3><span class="text-muted">Kaybedilme Riski (50 altı)</span></div></div>
+            </div>
+        </div>
+
         <div class="row clearfix">
             <div class="col-lg-12">
                 <div class="card">
                     <div class="body">
+
+                        @await Html.PartialAsync("_LoyaltyFilter")
 
                         <table class="table table-bordered table-hover">
                             <thead>
                                 <tr>
                                     <th>#</th>
                                     <th>Müşteri Adı</th>
+                                    <th>Şehir</th>
                                     <th>Sipariş Sayısı</th>
                                     <th>Toplam Harcama (€)</th>
                                     <th>Son Sipariş Tarihi</th>
@@ -51,13 +73,16 @@
                                 @foreach (var item in Model)
                                 {
                                     count++;
-                                             <tr>
+                                    <tr>
                                         <th>@count</th>
-                                        <td>@item.CustomerName</td>
+                                        <td><a href="/CustomerDetail/Index/@item.CustomerId">@item.CustomerName</a></td>
+                                        <td>@item.City</td>
                                         <td>@item.TotalOrders</td>
                                         <td>@item.TotalSpent.ToString("N2") €</td>
                                         <td>@(item.LastOrderDate?.ToString("dd MMM yyyy") ?? "Siparişi yok")</td>
                                         <td>
+                                            @* Not: Genişlik değeri css'e yazıldığı için ondalık ayracı nokta olmalı. Türkçe kültürde 72,5 yazılınca
+                                               tarayıcı bunu geçersiz sayıp çubuğu çizmiyordu, InvariantCulture ile yazdırıyorum. *@
                                             <div class="progress" style="height:20px;">
                                                 <div class="progress-bar @(item.LoyaltyScore >= 80 ? "bg-success" : item.LoyaltyScore >= 50 ? "bg-warning" : "bg-danger")"
                                                      role="progressbar"
@@ -70,10 +95,11 @@
                                 }
                             </tbody>
                         </table>
+
+                        @await Html.PartialAsync("_Pager", (PagerViewModel)ViewBag.Pager)
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
-
