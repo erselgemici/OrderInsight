@@ -1,0 +1,99 @@
+<div class="row clearfix customer-main-stats">
+
+        <!-- CARD 1 -->
+        <div class="col-lg-3 col-sm-6 col-md-6">
+            <div class="card overflowhidden" style="background: linear-gradient(135deg, #3a8ef6, #5ac8fa);">
+                <div class="body">
+                <h3 class="m-t-0 text-white">@ViewBag.TotalCustomerCount.ToString("N0")</h3>
+                    <p class="m-b-0 text-white">Toplam Müşteri Sayısı</p>
+                    <canvas id="chart1" height="60"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 2 -->
+        <div class="col-lg-3 col-sm-6 col-md-6">
+            <div class="card overflowhidden" style="background: linear-gradient(135deg, #c084fc, #a855f7);">
+                <div class="body">
+                <h3 class="m-t-0 text-white">@ViewBag.AverageOrderPerCustomerCount (Müşteri Başına)</h3>
+                    <p class="m-b-0 text-white">Ortalama Sipariş Adeti</p>
+                    <canvas id="chart2" height="60"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 3 -->
+        <div class="col-lg-3 col-sm-6 col-md-6">
+            <div class="card overflowhidden" style="background: linear-gradient(135deg, #34d399, #10b981);">
+                <div class="body">
+                <h3 class="m-t-0 text-white">@ViewBag.ActiveCustomerCount.ToString("N0")</h3>
+                    <p class="m-b-0 text-white">Son 3 Ayda En Az 1 Sipariş Veren Müşteri</p>
+                    <canvas id="chart3" height="60"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- CARD 4 -->
+        <div class="col-lg-3 col-sm-6 col-md-6">
+            <div class="card overflowhidden" style="background: linear-gradient(135deg, #fbbf24, #f59e0b);">
+                <div class="body">
+                <h3 class="m-t-0 text-white">@ViewBag.InactiveCustomerCount.ToString("N0")</h3>
+                    <p class="m-b-0 text-white">Son 6 Ayda Hiç Sipariş Vermemiş Müşteriler</p>
+                    <canvas id="chart4" height="60"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    function createMiniChart(ctx, data) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array(data.length).fill(''),
+                datasets: [{
+                    data: data,
+                    borderColor: '#ffffff',
+                    backgroundColor: 'rgba(255,255,255,0.3)',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { display: false },
+                    y: { display: false }
+                },
+                elements: { line: { tension: 0.4 } },
+                animation: { duration: 1000, easing: 'easeOutQuart' }
+            }
+        });
+    }
+
+    window.addEventListener('load', () => {
+        // Seriler component tarafında veritabanından hesaplanıyor (son 12 ay)
+        createMiniChart(document.getElementById('chart1'), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.CustomerGrowthSeries)));
+        createMiniChart(document.getElementById('chart2'), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.OrderPerCustomerSeries)));
+        createMiniChart(document.getElementById('chart3'), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ActiveCustomerSeries)));
+        createMiniChart(document.getElementById('chart4'), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.LostCustomerSeries)));
+    });
+</script>
+
+<style>
+    /* Not: Bu kurallar önceden sayfadaki bütün canvas ve kartlara uygulanıyordu (şehir grafiği de 60px oluyordu), sadece bu kartlara daralttım */
+    .customer-main-stats canvas {
+        width: 100% !important;
+        height: 60px !important;
+        margin-top: 12px;
+    }
+
+    .customer-main-stats .card {
+        border-radius: 10px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+</style>

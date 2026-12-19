@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+@* Not: Controller'dan gelen müşteri id'sini bütün component'lere parametre olarak gönderiyorum.
+   Önceden id component'lerin içinde sabit yazıldığı için sayfa hep aynı müşteriyi gösteriyordu. *@
+<section class="content profile-page">
+    <div class="container-fluid">
+        <div class="row clearfix">
+            <div class="col-sm-12">
+                <div class="card overflowhidden m-t-20">
+                    @await Component.InvokeAsync("_CustomerDetailMainCoverTableComponentPartial", new { id = ViewBag.CustomerId })
+                    @await Component.InvokeAsync("_CustomerDetailSubHeaderComponentPartial", new { id = ViewBag.CustomerId })
+                </div>
+                @await Component.InvokeAsync("_CustomerDetailStatisticsComponentPartial", new { id = ViewBag.CustomerId })
+            </div>
+        </div>
+        @await Component.InvokeAsync("_CustomerDetailAIAnalysisByLastOrdersComponentPartial", new { id = ViewBag.CustomerId })
+    </div>
+</section>

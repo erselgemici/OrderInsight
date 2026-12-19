@@ -1,0 +1,28 @@
+@model List<NavbarItemViewModel>
+
+<li class="dropdown">
+    <a href="javascript:void(0);" class="dropdown-toggle xs-hide" data-toggle="dropdown" role="button">
+        <i class="zmdi zmdi-notifications"></i>
+        <div class="notify"><span class="heartbit"></span><span class="point"></span></div>
+    </a>
+    <ul class="dropdown-menu slideDown">
+        <li class="header">BİLDİRİMLER</li>
+        <li class="body">
+            <ul class="menu list-unstyled">
+                @foreach (var item in Model)
+                {
+                    <li>
+                        <a href="@item.Url">
+                            <div class="icon-circle @item.CssClass"> <i class="material-icons">@item.Icon</i> </div>
+                            <div class="menu-info">
+                                <h4>@item.Title</h4>
+                                <p> <i class="material-icons">access_time</i> @item.Description </p>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </li>
+        <li class="footer"><a href="/Dashboard/Index/">Dashboard'a Git</a></li>
+    </ul>
+</li>

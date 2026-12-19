@@ -1,0 +1,27 @@
+@model List<NavbarItemViewModel>
+
+<li class="dropdown">
+    <a href="javascript:void(0);" class="dropdown-toggle" data-toggle="dropdown" role="button">
+        <i class="zmdi zmdi-flag"></i>
+        <div class="notify"><span class="heartbit"></span><span class="point"></span></div>
+    </a>
+    <ul class="dropdown-menu slideDown">
+        <li class="header">SON 7 GÜNÜN SİPARİŞ DURUMU</li>
+        <li class="body">
+            <ul class="menu tasks list-unstyled">
+                @foreach (var item in Model)
+                {
+                    <li>
+                        <a href="/Order/OrderList/">
+                            <h4> @item.Title (@item.Description) <small>@item.Percentage%</small> </h4>
+                            <div class="progress">
+                                <div class="progress-bar @item.CssClass" role="progressbar" aria-valuenow="@item.Percentage" aria-valuemin="0" aria-valuemax="100" style="width: @item.Percentage%;"></div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </li>
+        <li class="footer"><a href="/Order/OrderList/">Tüm Siparişler</a></li>
+    </ul>
+</li>

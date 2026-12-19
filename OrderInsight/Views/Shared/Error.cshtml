@@ -1,0 +1,29 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Hata";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row clearfix">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="body">
+                        <h3 class="text-danger">Bir hata oluştu</h3>
+                        <p>İstek işlenirken beklenmeyen bir sorun çıktı. Sayfayı yenileyip tekrar deneyebilirsiniz.</p>
+
+                        @if (Model.ShowRequestId)
+                        {
+                            <p>
+                                <strong>İstek No:</strong> <code>@Model.RequestId</code>
+                            </p>
+                        }
+
+                        <a href="/Dashboard/Index/" class="btn btn-primary">Dashboard'a Dön</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

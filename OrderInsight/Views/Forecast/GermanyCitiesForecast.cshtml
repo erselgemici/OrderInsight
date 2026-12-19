@@ -1,0 +1,76 @@
+@model IEnumerable<dynamic>
+
+@{
+    ViewData["Title"] = "GermanyCitiesForecast";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+
+<section class="content">
+
+    <div class="block-header">
+        <div class="row">
+            <div class="col-lg-7 col-md-6 col-sm-12">
+                <h2>
+                    <img src="https://flagcdn.com/w20/de.png"
+                         title="Almanya"
+                         alt="Almanya Bayrağı"
+                         style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
+                    Almanya Şehirleri İçin Gelecek 12 Ayın Sipariş Tahminleri
+                    <small class="text-muted">Son 36 ayın aylık sipariş sayılarına göre tahminlenmiştir (ML.NET - SSA)</small>
+                </h2>
+            </div>
+            <div class="col-lg-5 col-md-6 col-sm-12">
+                <ul class="breadcrumb float-md-right">
+                    <li class="breadcrumb-item"><a href="/Dashboard/Index/"><i class="zmdi zmdi-home"></i> Ana Sayfa</a></li>
+                    <li class="breadcrumb-item"><a href="/Forecast/PaymentMethodForecast/">Tahminlemeler</a></li>
+                    <li class="breadcrumb-item active">Almanya Şehirleri</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <div class="row clearfix">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="body">
+
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Şehir</th>
+                                    <th>Önceki 12 Ay<br /><small>@ViewBag.PreviousYearLabel</small></th>
+                                    <th>Son 12 Ay<br /><small>@ViewBag.LastYearLabel</small></th>
+                                    <th>Gelecek 12 Ay Tahmini<br /><small>@ViewBag.ForecastLabel</small></th>
+                                    <th>Son 12 Aya Göre Değişim (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+
+                                    var growth = (double?)item.GrowthRate;
+                                    var growthClass = growth.HasValue
+                                    ? (growth.Value >= 0 ? "text-success" : "text-danger")
+                                    : "text-muted";
+                                    var growthText = growth.HasValue ? growth.Value.ToString("F2") + "%" : "—";
+
+                                    <tr>
+                                        <th>@item.City</th>
+                                        <td>@item.PreviousYear.ToString("N0")</td>
+                                        <td>@item.LastYear.ToString("N0")</td>
+                                        <td>@item.ForecastedCount.ToString("N0")</td>
+                                        <td class="@growthClass">@growthText</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+

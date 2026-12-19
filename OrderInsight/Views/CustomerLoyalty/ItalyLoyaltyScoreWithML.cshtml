@@ -1,0 +1,102 @@
+@model List<ResultLoyaltyScoreMLDto>
+
+@{
+    ViewData["Title"] = "ItalyLoyaltyScoreWithML";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+    int count = 0;
+}
+
+<section class="content">
+
+    <div class="block-header">
+        <div class="row">
+            <div class="col-lg-7 col-md-6 col-sm-12">
+                <h2>
+                    <img src="https://flagcdn.com/w20/it.png"
+                         title="İtalya"
+                         alt="İtalya Bayrağı"
+                         style="width:28px; height:auto; vertical-align:middle; margin-right:8px;">
+                    İtalya Müşteri Sadakat (Loyalty) Skoru Tablosu ML.Net
+                    <small class="text-muted">Bu tablo; son alışveriş tarihi, sipariş sayısı ve toplam harcama kriterlerine göre makine öğrenmesi ile hesaplanmıştır.</small>
+                </h2>
+            </div>
+            <div class="col-lg-5 col-md-6 col-sm-12">
+                <ul class="breadcrumb float-md-right">
+                    <li class="breadcrumb-item"><a href="/Dashboard/Index/"><i class="zmdi zmdi-home"></i> Ana Sayfa</a></li>
+                    <li class="breadcrumb-item"><a href="/CustomerAnalytics/Index/">Müşteri Analitiği</a></li>
+                    <li class="breadcrumb-item active">ML Sadakat Tahminleri</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <div class="row clearfix">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="body">
+
+                        @* Modelin test verisindeki başarısı (controller'da hesaplanıyor) *@
+                        @if (ViewBag.RSquared != null)
+                        {
+                            <div class="alert alert-info">
+                                <strong>@ViewBag.CustomerCount</strong> müşterinin %80'i ile model eğitildi, kalan %20'si ile test edildi.
+                                Test sonucu: <strong>R² = @ViewBag.RSquared</strong>, ortalama mutlak hata <strong>@ViewBag.MeanAbsoluteError puan</strong>.
+                            </div>
+                        }
+
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Müşteri Adı</th>
+                                    <th>Son Siparişten Bu Yana (Gün)</th>
+                                    <th>Sipariş Sayısı</th>
+                                    <th>Toplam Harcama (€)</th>
+                                    <th>Mevcut Sadakat Skoru</th>
+                                    <th>ML Tahmin Skoru</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    count++;
+                                    <tr>
+                                        <th>@count</th>
+                                        <td>@item.CustomerName</td>
+                                        <td>@item.Recency</td>
+                                        <td>@item.Frequency</td>
+                                        <td>@item.Monetary.ToString("N2") €</td>
+                                        <td class="@GetLoyaltyColor(item.ActualLoyaltyScore)">
+                                            @item.ActualLoyaltyScore
+                                        </td>
+                                        <td class="@GetLoyaltyColor(item.PredictedLoyaltyScore)">
+                                            @item.PredictedLoyaltyScore
+                                        </td>
+
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                        @functions {
+                            public string GetLoyaltyColor(double score)
+                            {
+                                if (score >= 80)
+                                    return "text-success fw-bold";   // Yüksek
+                                else if (score >= 50)
+                                    return "text-warning fw-bold";   // Orta
+                                else
+                                    return "text-danger fw-bold";    // Düşük
+                            }
+                        }
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+

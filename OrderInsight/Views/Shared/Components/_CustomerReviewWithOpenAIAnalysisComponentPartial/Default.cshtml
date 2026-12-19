@@ -1,0 +1,64 @@
+@* Not: Analiz yapılamadıysa (anahtar yok, sipariş yok, servis hatası) boş kartlar yerine tek bir bilgilendirme kutusu gösteriyorum. *@
+@if (ViewBag.AnalysisInfo != null)
+{
+    <div class="row clearfix">
+        <div class="col-md-12">
+            <div class="alert alert-info">
+                <i class="zmdi zmdi-info-outline"></i> @ViewBag.AnalysisInfo
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row clearfix">
+        <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection1)</div></div></div>
+        <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection2)</div></div></div>
+        <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection3)</div></div></div>
+        <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection4)</div></div></div>
+        <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection5)</div></div></div>
+        <div class="col-md-6"><div class="card"><div class="body">@Html.Raw(ViewBag.AnalysisSection6)</div></div></div>
+    </div>
+}
+
+@{
+    var lastReviews = (List<Review>)ViewBag.LastReviews;
+}
+
+@if (lastReviews != null && lastReviews.Count > 0)
+{
+    <div class="row clearfix">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="header">
+                    <h2>Son Değerlendirmeler <small>Yapay zeka analizine gönderilen son @lastReviews.Count değerlendirme</small></h2>
+                </div>
+                <div class="body table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Tarih</th>
+                                <th>Ürün</th>
+                                <th>Puan</th>
+                                <th>Duygu</th>
+                                <th>Değerlendirme</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in lastReviews)
+                            {
+                                <tr>
+                                    <td>@item.ReviewDate.ToString("dd MMM yyyy")</td>
+                                    <td>@item.Product.ProductName</td>
+                                    <td>@item.Rating / 5</td>
+                                    <td>@item.Sentiment</td>
+                                    <td>@item.ReviewText</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
