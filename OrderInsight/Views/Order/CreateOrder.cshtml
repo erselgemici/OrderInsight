@@ -37,11 +37,9 @@
                                 <div class="alert alert-danger">@ViewBag.Error</div>
                             }
 
-                            <label>Ürün Id</label>
-                            <input type="text" asp-for="ProductId" class="form-control" />
+                            @await Html.PartialAsync("_EntityPicker", EntityPickerViewModel.Product(Model?.ProductId ?? 0))
                             <br />
-                            <label>Müşteri Id</label>
-                            <input type="text" asp-for="CustomerId" class="form-control" />
+                            @await Html.PartialAsync("_EntityPicker", EntityPickerViewModel.Customer(Model?.CustomerId ?? 0))
                             <br />
                             <label>Miktar/Adet</label>
                             <input type="text" asp-for="Quantity" class="form-control" />

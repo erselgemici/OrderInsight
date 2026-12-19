@@ -16,9 +16,9 @@ Projeyi **ASP.NET Core 8 MVC**, **Entity Framework Core**, **ASP.NET Core Identi
 - [Klasör yapısı](#klasör-yapısı)
 - [Veri nereden geliyor](#veri-nereden-geliyor)
 - [Kurulum](#kurulum)
+- [Testler](#testler)
 - [Ekran görüntüleri](#ekran-görüntüleri)
 - [Büyük veriyle çalışırken dikkat ettiklerim](#büyük-veriyle-çalışırken-dikkat-ettiklerim)
-- [Geliştirilebilecek yerler](#geliştirilebilecek-yerler)
 
 ---
 
@@ -30,7 +30,7 @@ OrderInsight'ı, küçük tablolarda fark edilmeyen sorunların veri büyüyünc
 
 Kodun içinde bol yorum satırı var. Bunlar projeyi geliştirirken aldığım notlar: bir şeyin neden öyle yapıldığını, nerede hata bulduğumu ve nasıl düzelttiğimi yazdım. Bir sorunu sonradan çözdüysem notta önceki halini de yazdım.
 
-Uygulama ilk açılışta veritabanını kendisi oluşturuyor ve örnek veriyi üretiyor: 12 kategori, 2.400 ürün, 13 ülkeden 25.000 müşteri, yaklaşık 500.000 sipariş, 10.000 civarında değerlendirme ve 150 mesaj.
+Uygulama ilk açılışta veritabanını kendisi oluşturuyor ve örnek veriyi üretiyor: 12 kategori, 2.400 ürün, 13 ülkeden 25.000 müşteri (isim, cinsiyet ve profil fotoğrafı birbiriyle uyumlu), yaklaşık 500.000 sipariş, 10.000 civarında değerlendirme ve 150 mesaj.
 
 ## Özellikler
 
@@ -76,11 +76,16 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 - Kategori, ürün, müşteri, sipariş, değerlendirme ve mesaj için ekleme, güncelleme, silme.
 - Büyük listelerde sayfalama veritabanında yapılıyor; müşteri listesinde ad, e-posta, şehir ve ülkeye göre arama var.
 - Siparişe, verildiği andaki birim fiyat yazılıyor; ürünün fiyatı sonradan değişse de eski siparişlerin tutarı değişmiyor.
-- Formlarda olmayan bir ürün ya da müşteri numarası girilirse kayıt yapılmıyor, hata mesajı gösteriliyor. Siparişi olan ürün ve müşteri, içinde ürün olan kategori silinemiyor.
+- Sipariş, değerlendirme ve mesaj formlarında ürün ve müşteri aramalı kutudan seçiliyor (yazdıkça eşleşen kayıtlar geliyor).
+- Müşterilerin cinsiyeti tutuluyor; görsel girilmezse cinsiyete uygun hazır bir profil fotoğrafı atanıyor.
+- Geçersiz bir ürün ya da müşteri gönderilirse kayıt yapılmıyor, hata mesajı gösteriliyor. Siparişi olan ürün ve müşteri, içinde ürün olan kategori silinemiyor.
 
-### Giriş ve güvenlik
-- **Kimlik (ASP.NET Core Identity):** Bütün sayfalar giriş istiyor. Kullanıcı adı ya da e-posta ile giriş, "beni hatırla", çıkış.
-- **İlk kurulum:** Repoda hazır kullanıcı ya da varsayılan şifre yok. Sistemde kullanıcı yokken açılan kayıt sayfasından ilk kullanıcı oluşturuluyor; sonrasında yeni kullanıcıyı yalnızca giriş yapmış bir kullanıcı ekleyebiliyor.
+### Giriş, roller ve güvenlik
+- **Kimlik (ASP.NET Core Identity):** Bütün sayfalar giriş istiyor. Kullanıcı adı ya da e-posta ile giriş, "beni hatırla", çıkış, şifre değiştirme.
+- **Roller:** *Yönetici* her şeyi yapabiliyor; *İzleyici* yalnızca görüntüleyebiliyor. Ekleme, güncelleme, silme, kullanıcı yönetimi ve yapay zeka analizi üretme yöneticiye açık. İzleyicide bu butonlar gizleniyor, adres elle yazılsa da sunucu izin vermiyor.
+- **Kullanıcı yönetimi:** Kullanıcı ekleme, rol değiştirme, şifre belirleme, kilitli hesabı açma ve silme. Sistemdeki son yönetici silinemiyor ve rolü düşürülemiyor.
+- **İlk kurulum:** Repoda hazır kullanıcı ya da varsayılan şifre yok. Sistemde kullanıcı yokken açılan kayıt sayfasından ilk yönetici oluşturuluyor; sonrasında yeni kullanıcıyı yalnızca bir yönetici ekleyebiliyor.
+- **E-posta doğrulama ve şifre sıfırlama (MailKit):** Mail sunucusu ayarlandıysa yeni kullanıcıya doğrulama bağlantısı gidiyor ve doğrulamadan giriş yapamıyor; "Şifremi unuttum" sayfası tek kullanımlık sıfırlama bağlantısı gönderiyor. Mail ayarı yoksa kullanıcılar doğrulanmış sayılıyor ve şifreyi yönetici belirliyor.
 - Beş hatalı denemede hesap beş dakika kilitleniyor. Girişten sonraki yönlendirme yalnızca site içi adreslere yapılıyor.
 - Veri değiştiren bütün istekler POST ve sahte istek (CSRF) belirteciyle korunuyor; silme işlemleri onay soruyor.
 
@@ -90,7 +95,9 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 |---|---|
 | ASP.NET Core 8 MVC | Uygulamanın tamamı; sayfa parçaları ViewComponent olarak ayrılmış |
 | Entity Framework Core 8 (SQL Server) | Veri erişimi, Code First, migration |
-| ASP.NET Core Identity | Kullanıcı kaydı, giriş, hesap kilitleme |
+| ASP.NET Core Identity | Kullanıcı kaydı, giriş, roller, hesap kilitleme, doğrulama ve sıfırlama kodları |
+| MailKit | Doğrulama ve şifre sıfırlama e-postaları |
+| xUnit | Birim testleri |
 | IMemoryCache | Ağır istatistik sorgularının sonuçlarını kısa süreli saklama |
 | ADO.NET | Haritadaki ülke karşılaştırması (parametreli ham SQL) |
 | ML.NET TimeSeries (SSA) | Ödeme yöntemi ve şehir bazlı sipariş tahmini |
@@ -107,14 +114,16 @@ Tahminler sabit yıllara bağlı değil; sayfa hangi gün açılırsa o güne g�
 ├── OrderInsight
 │   ├── Context            # OrderInsightContext, SeedData (veri üretimi), SeedCatalog (ülke, isim, ürün listeleri), SeedSettings
 │   ├── Controllers        # Dashboard, Statistics, Forecast, CustomerAnalytics, CustomerLoyalty, CustomerDetail,
-│   │                      # CustomerReview, Category, Product, Customer, Order, Review, Message, Login, Register
-│   ├── Services           # OpenAIService (istek, hata yönetimi, cevabın temizlenmesi), Identity hata mesajları
+│   │                      # CustomerReview, Category, Product, Customer, Order, Review, Message,
+│   │                      # Login, Register, User, Account
+│   ├── Services           # OpenAIService, MailService, LoyaltyScoreCalculator, HtmlCleaner, Identity hata mesajları
 │   ├── ViewComponents     # Dashboard, müşteri analitiği, müşteri detayı ve üst menü parçaları (her biri kendi verisini çekiyor)
 │   ├── Entities           # Category, Product, Customer, Order, Review, Message, CustomerAnalysis, AppUser, AppRole
 │   ├── Dtos, Models       # Grafik, tahmin ve sadakat ekranlarının veri sınıfları
 │   ├── Migrations         # Veritabanı şeması
 │   ├── Views              # Sayfalar ve Shared/Components altında component görünümleri
 │   └── wwwroot            # Arayüz şablonunun css, js ve görselleri
+├── OrderInsight.Tests     # Birim testleri: sadakat skoru, html temizleme, örnek veri listeleri, sayfalama
 └── docs/screenshots       # Ekran görüntüleri
 ```
 
@@ -159,9 +168,23 @@ Uygulama `https://localhost:7242` adresinde açılıyor.
 
 ### 3. İlk kullanıcı
 
-Uygulama ilk açıldığında kayıt sayfasına yönlendiriyor. Buradan oluşturulan ilk kullanıcıyla panele giriliyor. Şifre en az 8 karakter olmalı ve büyük harf, küçük harf, rakam ve özel karakter içermeli. Sonraki kullanıcılar menüdeki "Kullanıcı Ekle" sayfasından ekleniyor.
+Uygulama ilk açıldığında kayıt sayfasına yönlendiriyor. Buradan oluşturulan ilk kullanıcı yönetici oluyor. Şifre en az 8 karakter olmalı ve büyük harf, küçük harf, rakam ve özel karakter içermeli. Sonraki kullanıcılar menüdeki "Kullanıcılar" sayfasından, rolü seçilerek ekleniyor.
 
-### 4. İsteğe bağlı: yapay zeka anahtarları
+### 4. İsteğe bağlı: mail sunucusu
+
+E-posta doğrulama ve "şifremi unuttum" için bir SMTP sunucusu gerekiyor. Ayarlar User Secrets içinde:
+
+```bash
+dotnet user-secrets set "MailSettings:Host" "smtp.gmail.com" --project OrderInsight
+dotnet user-secrets set "MailSettings:Port" "587" --project OrderInsight
+dotnet user-secrets set "MailSettings:UserName" "adresiniz@gmail.com" --project OrderInsight
+dotnet user-secrets set "MailSettings:Password" "uygulama-sifresi" --project OrderInsight
+dotnet user-secrets set "MailSettings:From" "adresiniz@gmail.com" --project OrderInsight
+```
+
+Bu ayarlar girilmezse uygulama mail gerektirmeden çalışır.
+
+### 5. İsteğe bağlı: yapay zeka anahtarları
 
 Bireysel müşteri analizi OpenAI, mesajlardaki toksiklik kontrolü Hugging Face kullanıyor. Anahtarlar güvenlik için repoda değil, **User Secrets** içinde tutuluyor:
 
@@ -171,6 +194,14 @@ dotnet user-secrets set "HuggingFace:ApiKey" "huggingface-anahtariniz" --project
 ```
 
 Anahtarlar girilmezse bu iki özellik bilgi mesajı gösterir (mesajlar "Analiz Edilmedi" olarak kaydedilir); uygulamanın geri kalanı çalışır. Kullanılan OpenAI modeli `appsettings.json` içindeki `OpenAI:Model` değerinden değiştirilebilir.
+
+## Testler
+
+```bash
+dotnet test
+```
+
+`OrderInsight.Tests` projesinde 58 birim testi var. Sadakat skorunun eşik değerleri (30 gün, 5 sipariş, 1000 € gibi sınırların iki yanı), yapay zekadan gelen html'in temizlenmesi, örnek veri listelerinin tutarlılığı (isim, cinsiyet ve fotoğraf eşleşmesi dahil) ve sayfalama adresleri test ediliyor.
 
 ## Ekran görüntüleri
 
@@ -216,6 +247,15 @@ Anahtarlar girilmezse bu iki özellik bilgi mesajı gösterir (mesajlar "Analiz 
 ### Mesajlar ve toksiklik etiketi
 ![Mesajlar](docs/screenshots/ss13.png)
 
+### Müşteri listesi
+![Müşteri listesi](docs/screenshots/ss14.png)
+
+### Aramalı ürün ve müşteri seçimi
+![Sipariş formu](docs/screenshots/ss15.png)
+
+### Kullanıcılar ve roller
+![Kullanıcılar](docs/screenshots/ss16.png)
+
 ## Büyük veriyle çalışırken dikkat ettiklerim
 
 - **Gruplama veritabanında yapılmalı.** `Include(...).AsEnumerable().GroupBy(...)` yazınca bütün siparişler ürün ve kategorileriyle belleğe geliyor. `GroupBy` sorgunun içinde kalınca uygulamaya sadece özet satırlar geliyor. Müşteri analitiği sayfasının açılma süresi bu değişiklikle belirgin şekilde kısaldı.
@@ -227,12 +267,6 @@ Anahtarlar girilmezse bu iki özellik bilgi mesajı gösterir (mesajlar "Analiz 
 - **Toplu ekleme paket paket yapılmalı.** Yarım milyon kaydı tek `SaveChanges` ile göndermek yerine 10.000'lik paketlerle ekleyip her paketten sonra `ChangeTracker`'ı temizliyorum.
 - **Pahalı sorgunun sonucu saklanmalı.** Metinsel istatistikler ve müşteri analitiği her açılışta yüz binlerce satırı grupluyordu; sonuçları 5 dakikalığına bellekte tutuyorum. Anlık olması gereken dashboard kartlarını önbelleğe almadım.
 - **Tutar, değişebilen bir değerden hesaplanmamalı.** Sipariş tutarı ürünün güncel fiyatından hesaplanınca fiyat güncellemesi geçmiş ciroyu da değiştiriyordu; sipariş anındaki fiyatı siparişte saklıyorum.
+- **Hesaplama kodu ayrı durursa test edilebilir.** Sadakat skoru kuralları controller'ın içindeyken test yazmak için veritabanı ve web isteği gerekiyordu; ayrı bir sınıfa alınca sınır değerlerin hepsi birkaç satırlık testlerle doğrulanabildi.
 - **Doğrusal model her veriye uymaz.** Sadakat skoru basamaklı bir kuralla hesaplandığı için doğrusal regresyon 100'lük skalada 260 gibi tahminler üretiyordu; karar ağacı tabanlı FastTree ile test verisinde R² 0,99'un üzerine çıktı.
 - **Zaman serisinde mevsimsellik için yeterli geçmiş gerekir.** 12 aylık veriyle model sadece "artıyor" diyebiliyordu; 36 ay verince Ocak-Şubat düşüşünü de yakaladı.
-
-## Geliştirilebilecek yerler
-
-- Bütün kullanıcılar aynı yetkide; rol bazlı yetkilendirme (yönetici / izleyici) eklenebilir.
-- E-posta doğrulama ve şifre sıfırlama yok.
-- Sipariş ve değerlendirme formlarında ürün ve müşteri numarası elle yazılıyor; aramalı seçim kutusu daha kullanışlı olur.
-- Otomatik testler yok; özellikle sadakat skoru ve tahmin hesapları için birim testleri yazılabilir.

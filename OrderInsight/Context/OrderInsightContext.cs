@@ -37,6 +37,7 @@ namespace OrderInsight.Context
 
             modelBuilder.Entity<Customer>().Property(x => x.CustomerCountry).HasMaxLength(60);
             modelBuilder.Entity<Customer>().Property(x => x.CustomerCity).HasMaxLength(60);
+            modelBuilder.Entity<Customer>().Property(x => x.CustomerGender).HasMaxLength(10);
             modelBuilder.Entity<Customer>().HasIndex(x => new { x.CustomerCountry, x.CustomerCity });
 
             // Bir müşterinin belli türdeki analizi tek sorguda bulunabilsin

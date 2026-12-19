@@ -22,8 +22,8 @@
                             <tr>
                                 <th>#</th>
                                 <th>Kategori Adı</th>
-                                <th>Sil</th>
-                                <th>Güncelle</th>
+                                <th class="admin-only">Sil</th>
+                                <th class="admin-only">Güncelle</th>
                             </tr>
 
                             @foreach(var item in Model)
@@ -31,16 +31,16 @@
                                 <tr>
                                     <td>@item.CategoryId</td>
                                     <td>@item.CategoryName</td>
-                                    <td><form method="post" asp-controller="Category" asp-action="DeleteCategory" asp-route-id="@item.CategoryId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
+                                    <td class="admin-only"><form method="post" asp-controller="Category" asp-action="DeleteCategory" asp-route-id="@item.CategoryId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
                                                 <button class="btn btn-danger">Sil</button>
                                             </form></td>
-                                    <td><a href="/Category/UpdateCategory/@item.CategoryId" class="btn btn-success">Güncelle</a></td>
+                                    <td class="admin-only"><a href="/Category/UpdateCategory/@item.CategoryId" class="btn btn-success">Güncelle</a></td>
                                 </tr>
                             }
 
                         </table>
 
-                        <a href="/Category/CreateCategory/" class="btn btn-primary">Yeni Kategori Girişi</a>
+                        <a href="/Category/CreateCategory/" class="btn btn-primary admin-only">Yeni Kategori Girişi</a>
 
                     </div>
                 </div>

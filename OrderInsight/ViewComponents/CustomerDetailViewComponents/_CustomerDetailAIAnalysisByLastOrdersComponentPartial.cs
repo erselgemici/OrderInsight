@@ -69,6 +69,14 @@ namespace OrderInsight.ViewComponents.CustomerDetailViewComponents
                 return View();
             }
 
+            // Not: Her analiz üretimi ücretli bir OpenAI isteği. İzleyici rolündeki kullanıcı kayıtlı analizi görebiliyor
+            // ama yenisini üretemiyor; yoksa sadece sayfaları gezerek yüzlerce istek attırabilirdi.
+            if (!UserClaimsPrincipal.IsInRole(AppRoles.Admin))
+            {
+                ViewBag.AnalysisInfo = "Bu müşteri için henüz analiz üretilmemiş. Analizi yönetici rolündeki bir kullanıcı bu sayfayı açarak üretebilir.";
+                return View();
+            }
+
             // Türkçe karakterler \u015F gibi kaçış kodlarına dönüşmesin, veri olduğu gibi gitsin
             var jsonOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
             var jsonData = JsonSerializer.Serialize(new { customer.CustomerName, customer.CustomerSurname, Orders = orders }, jsonOptions);

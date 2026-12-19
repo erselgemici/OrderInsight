@@ -54,6 +54,8 @@ namespace OrderInsight.Context
                 if (!context.Customers.Any())
                     SeedCustomers(context, settings, logger);
 
+                FixCustomerGenders(context, logger);
+
                 if (!context.Orders.Any())
                 {
                     // İlk kurulum: 3 yıl öncesinin 1 Ocak'ından şu ana kadar sipariş üret
@@ -145,8 +147,14 @@ namespace OrderInsight.Context
                 var cityWeights = country.Cities.Select((_, index) => 1.0 / (1 + index * 0.35)).ToArray();
                 var city = country.Cities[PickWeighted(cityWeights, random)];
 
-                var name = Pick(country.FirstNames, random);
+                // Önce cinsiyet seçiliyor, isim ve fotoğraf ona göre geliyor
+                var gender = random.NextDouble() < 0.5 ? SeedCatalog.Female : SeedCatalog.Male;
+                var name = Pick(gender == SeedCatalog.Female ? country.FemaleNames : country.MaleNames, random);
                 var surname = Pick(country.LastNames, random);
+
+                // Bazı dillerde kadınların soyadı ek alıyor (Bulgarca: Ivanov -> Ivanova)
+                if (gender == SeedCatalog.Female && !string.IsNullOrEmpty(country.FemaleSurnameSuffix))
+                    surname += country.FemaleSurnameSuffix;
 
                 customers.Add(new Customer
                 {
@@ -155,7 +163,8 @@ namespace OrderInsight.Context
                     // Mail adresinde Türkçe/aksanlı karakter olmasın diye sadeleştiriyorum, sona numara ekleyip tekil yapıyorum
                     CustomerEmail = $"{ToAscii(name)}.{ToAscii(surname)}{i + 1}@example.com",
                     CustomerPhone = $"{country.PhoneCode} {random.Next(200, 999)} {random.Next(100, 999)} {random.Next(10, 99)} {random.Next(10, 99)}",
-                    CustomerImageUrl = $"/html/assets/images/xs/avatar{random.Next(1, 11)}.jpg",
+                    CustomerGender = gender,
+                    CustomerImageUrl = SeedCatalog.GetAvatarUrl(gender, random.Next(0, 1000)),
                     CustomerCountry = country.Name,
                     CustomerCity = city,
                     CustomerDistrict = Pick(SeedCatalog.Districts, random),
@@ -167,6 +176,45 @@ namespace OrderInsight.Context
             BulkInsert(context, customers, "müşteri", logger);
         }
         #endregion
+
+        // Not: Cinsiyet alanı sonradan eklendi. Daha önce oluşturulmuş veritabanlarında müşterilerin cinsiyeti boş,
+        // fotoğrafları da isimden bağımsız rastgele seçilmişti (kadın ismine erkek fotoğrafı olabiliyordu).
+        // Cinsiyeti boş olan müşteri varsa isimden cinsiyeti bulup hem alanı hem fotoğrafı düzeltiyorum. Bir kez çalışıyor.
+        private static void FixCustomerGenders(OrderInsightContext context, ILogger logger)
+        {
+            int fixedCount = 0;
+
+            while (true)
+            {
+                var batch = context.Customers
+                    .Where(x => x.CustomerGender == null || x.CustomerGender == "")
+                    .OrderBy(x => x.CustomerId)
+                    .Take(5000)
+                    .ToList();
+
+                if (batch.Count == 0)
+                    break;
+
+                foreach (var customer in batch)
+                {
+                    customer.CustomerGender = SeedCatalog.GuessGender(customer.CustomerCountry, customer.CustomerName);
+                    customer.CustomerImageUrl = SeedCatalog.GetAvatarUrl(customer.CustomerGender, customer.CustomerId);
+
+                    var suffix = SeedCatalog.Countries.FirstOrDefault(x => x.Name == customer.CustomerCountry)?.FemaleSurnameSuffix;
+                    if (customer.CustomerGender == SeedCatalog.Female && !string.IsNullOrEmpty(suffix) && !customer.CustomerSurname.EndsWith(suffix))
+                        customer.CustomerSurname += suffix;
+                }
+
+                // AutoDetectChanges kapalı olduğu için değişen kayıtları EF'e elle bildiriyorum
+                context.Customers.UpdateRange(batch);
+                context.SaveChanges();
+                context.ChangeTracker.Clear();
+                fixedCount += batch.Count;
+            }
+
+            if (fixedCount > 0)
+                logger.LogInformation("{Count} müşterinin cinsiyet bilgisi ve profil fotoğrafı ismine göre düzeltildi.", fixedCount);
+        }
 
         #region Siparişler ve Değerlendirmeler
         private static void TopUpOrders(OrderInsightContext context, SeedSettings settings, ILogger logger, DateTime now)

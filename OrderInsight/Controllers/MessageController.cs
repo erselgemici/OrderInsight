@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -65,12 +66,14 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateMessage()
         {
             return View();
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> CreateMessage(Message message)
         {
             var error = ValidateMessage(message);
@@ -89,6 +92,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult DeleteMessage(int id)
         {
             var value = _context.Messages.Find(id);
@@ -102,6 +106,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateMessage(int id)
         {
             var value = _context.Messages.Find(id);
@@ -112,6 +117,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public async Task<IActionResult> UpdateMessage(Message message)
         {
             var error = ValidateMessage(message);
@@ -142,7 +148,7 @@ namespace OrderInsight.Controllers
         private string? ValidateMessage(Message message)
         {
             if (!_context.Customers.Any(x => x.CustomerId == message.CustomerId))
-                return $"{message.CustomerId} numaralı bir müşteri bulunamadı.";
+                return message.CustomerId == 0 ? "Lütfen listeden bir müşteri seçin." : $"{message.CustomerId} numaralı bir müşteri bulunamadı.";
 
             if (string.IsNullOrWhiteSpace(message.MessageSubject) || string.IsNullOrWhiteSpace(message.MessageText))
                 return "Konu ve mesaj içeriği boş bırakılamaz.";

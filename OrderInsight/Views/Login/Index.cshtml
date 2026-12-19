@@ -6,6 +6,11 @@
 
 <div class="auth-subtitle">Panele girmek için giriş yapın</div>
 
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
 @if (ViewBag.Error != null)
 {
     <div class="alert alert-danger">@ViewBag.Error</div>
@@ -26,3 +31,5 @@
 
     <button class="btn-auth">Giriş Yap</button>
 </form>
+
+<div class="text-center" style="margin-top:14px;"><a href="/Login/ForgotPassword/">Şifremi unuttum</a></div>

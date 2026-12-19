@@ -5,6 +5,7 @@ using OrderInsight.Dtos.LoyaltyDtos;
 using OrderInsight.Dtos.LoyaltyMLDtos;
 using OrderInsight.Entities;
 using OrderInsight.Models;
+using OrderInsight.Services;
 
 namespace OrderInsight.Controllers
 {
@@ -40,7 +41,8 @@ namespace OrderInsight.Controllers
                         : double.MaxValue;
 
                     // RFM: Recency (ne kadar yakın zamanda), Frequency (ne sıklıkta), Monetary (ne kadar harcamış)
-                    double loyaltyScore = (RecencyScore(daySinceLastOrder) * 0.4) + (FrequencyScore(x.TotalOrders) * 0.3) + (MonetaryScore(x.TotalSpent) * 0.3);
+                    // Skorun kuralları Services/LoyaltyScoreCalculator içinde
+                    double loyaltyScore = LoyaltyScoreCalculator.Calculate(daySinceLastOrder, x.TotalOrders, x.TotalSpent);
 
                     return new LoyaltyScoreDto
                     {
@@ -56,9 +58,9 @@ namespace OrderInsight.Controllers
 
             // Özet kartları: skorlara göre müşterileri üç gruba ayırıyorum
             ViewBag.TotalCustomers = loyaltScores.Count;
-            ViewBag.LoyalCount = loyaltScores.Count(x => x.LoyaltyScore >= 80);
-            ViewBag.PotentialCount = loyaltScores.Count(x => x.LoyaltyScore >= 50 && x.LoyaltyScore < 80);
-            ViewBag.RiskyCount = loyaltScores.Count(x => x.LoyaltyScore < 50);
+            ViewBag.LoyalCount = loyaltScores.Count(x => LoyaltyScoreCalculator.GetSegment(x.LoyaltyScore) == LoyaltyScoreCalculator.Loyal);
+            ViewBag.PotentialCount = loyaltScores.Count(x => LoyaltyScoreCalculator.GetSegment(x.LoyaltyScore) == LoyaltyScoreCalculator.Potential);
+            ViewBag.RiskyCount = loyaltScores.Count(x => LoyaltyScoreCalculator.GetSegment(x.LoyaltyScore) == LoyaltyScoreCalculator.Risky);
             ViewBag.AverageScore = loyaltScores.Count == 0 ? 0 : Math.Round(loyaltScores.Average(x => x.LoyaltyScore), 1);
 
             return View(GetPage(loyaltScores, page, "LoyaltyScore", country, city));
@@ -81,9 +83,7 @@ namespace OrderInsight.Controllers
                   double monetary = Math.Round(c.TotalSpent, 2);
 
                   //Loyalty Score ağırlıklı ortalamanın bulunması
-                  double loyalty = (RecencyScore(recency) * 0.4) +
-                                 (FrequencyScore(frequency) * 0.3) +
-                                 (MonetaryScore(monetary) * 0.3);
+                  double loyalty = LoyaltyScoreCalculator.Calculate(recency, frequency, monetary);
 
                   //ML .Net'e gidecek Veri Listesi
                   return new LoyaltyScoreMLDataDto
@@ -253,36 +253,6 @@ namespace OrderInsight.Controllers
 
             return items.Skip((page - 1) * PageSize).Take(PageSize).ToList();
         }
-
-        //Skor Metotları
-        private static double RecencyScore(double days) => days switch
-        {
-            <= 30 => 100,
-            <= 90 => 75,
-            <= 180 => 50,
-            <= 365 => 25,
-            _ => 10
-        };
-
-        private static double FrequencyScore(double orders) => orders switch
-        {
-            >= 20 => 100,
-            >= 10 => 80,
-            >= 5 => 60,
-            >= 2 => 40,
-            1 => 20,
-            _ => 10
-        };
-
-        private static double MonetaryScore(double spent) => spent switch
-        {
-            >= 5000 => 100,
-            >= 3000 => 80,
-            >= 1000 => 60,
-            >= 500 => 40,
-            >= 100 => 20,
-            _ => 10
-        };
 
         #endregion
     }

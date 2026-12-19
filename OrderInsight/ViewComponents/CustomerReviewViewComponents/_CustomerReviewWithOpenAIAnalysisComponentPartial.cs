@@ -53,6 +53,14 @@ namespace OrderInsight.ViewComponents.CustomerReviewViewComponents
                 return View();
             }
 
+            // Not: Her analiz üretimi ücretli bir OpenAI isteği. İzleyici rolündeki kullanıcı kayıtlı analizi görebiliyor
+            // ama yenisini üretemiyor; yoksa sadece sayfaları gezerek yüzlerce istek attırabilirdi.
+            if (!UserClaimsPrincipal.IsInRole(AppRoles.Admin))
+            {
+                ViewBag.AnalysisInfo = "Bu müşteri için henüz analiz üretilmemiş. Analizi yönetici rolündeki bir kullanıcı bu sayfayı açarak üretebilir.";
+                return View();
+            }
+
             // Modele sadece analiz için gereken alanları gönderiyorum (müşterinin kişisel bilgileri gitmiyor)
             var jsonOptions = new JsonSerializerOptions { Encoder = JavaScriptEncoder.Create(UnicodeRanges.All) };
             var jsonData = JsonSerializer.Serialize(reviews.Select(r => new

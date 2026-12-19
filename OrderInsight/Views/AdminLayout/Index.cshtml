@@ -7,7 +7,20 @@
 
     @await Component.InvokeAsync("_AdminLayoutHeadComponentPartial")
 
-<body class="theme-orange">
+@* Not: İzleyici rolündeki kullanıcıya ekleme / güncelleme / silme butonlarını göstermiyorum. Butonlara "admin-only" sınıfı verdim,
+   kullanıcı yönetici değilse body'ye "role-viewer" sınıfı ekleniyor ve aşağıdaki kural hepsini gizliyor.
+   Bu sadece görsel; asıl yetki kontrolü controller'lardaki [Authorize(Roles = ...)] ile yapılıyor. *@
+<body class="theme-orange @(User.IsInRole(AppRoles.Admin) ? "" : "role-viewer")">
+    <style>
+        .role-viewer .admin-only { display: none !important; }
+
+        /* Aramalı seçim kutusunun (entity-picker) sonuç listesi */
+        .entity-picker { position: relative; }
+        .entity-picker-results { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; border: 1px solid #ddd; border-radius: 0 0 6px 6px; box-shadow: 0 6px 14px rgba(0,0,0,.12); max-height: 260px; overflow-y: auto; }
+        .entity-picker-item { display: block; padding: 8px 12px; color: #333; border-bottom: 1px solid #f3f3f3; }
+        .entity-picker-item:hover { background: #fff3e0; color: #333; text-decoration: none; }
+        .entity-picker-empty { padding: 8px 12px; color: #999; }
+    </style>
 
     @await Component.InvokeAsync("_AdminLayoutPageLoaderComponentPartial")
 

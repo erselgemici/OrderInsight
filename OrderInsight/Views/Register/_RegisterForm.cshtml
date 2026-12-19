@@ -1,25 +1,9 @@
 @model RegisterViewModel
 @{
-    var errors = ViewBag.Errors as List<string>;
     bool isFirstUser = ViewBag.IsFirstUser == true;
 }
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-
-@if (errors != null && errors.Count > 0)
-{
-    <div class="alert alert-danger">
-        <ul class="mb-0 pl-3">
-            @foreach (var error in errors)
-            {
-                <li>@error</li>
-            }
-        </ul>
-    </div>
-}
+@await Html.PartialAsync("_FormMessages")
 
 <form method="post" asp-controller="Register" asp-action="Index">
     <div class="row">
@@ -61,6 +45,16 @@
     <label>Şifre (Tekrar)</label>
     <input type="password" asp-for="ConfirmPassword" class="form-control password-field" autocomplete="new-password" />
     <small class="text-muted d-block mb-2">En az 8 karakter; büyük harf, küçük harf, rakam ve özel karakter içermeli.</small>
+
+    @if (!isFirstUser)
+    {
+        <br />
+        <label>Rol</label>
+        <select asp-for="Role" class="form-control">
+            <option value="@AppRoles.Viewer">@AppRoles.Viewer (sadece görüntüler)</option>
+            <option value="@AppRoles.Admin">@AppRoles.Admin (her şeyi yapabilir)</option>
+        </select>
+    }
 
     @if (isFirstUser)
     {

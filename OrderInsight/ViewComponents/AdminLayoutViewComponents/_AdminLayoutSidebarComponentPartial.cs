@@ -21,6 +21,11 @@ namespace OrderInsight.ViewComponents.AdminLayoutViewComponents
             ViewBag.FullName = user != null ? $"{user.Name} {user.Surname}" : "Misafir";
             ViewBag.UserName = user?.UserName;
 
+            // Not: Burada şablonun sabit bir erkek fotoğrafı duruyordu, kim giriş yaparsa yapsın aynı yüz görünüyordu.
+            // Kullanıcılar için fotoğraf tutmadığım için adın ve soyadın baş harflerinden bir rozet gösteriyorum.
+            ViewBag.Initials = user != null ? $"{user.Name.FirstOrDefault()}{user.Surname.FirstOrDefault()}".ToUpper() : "?";
+            ViewBag.Role = user != null ? (await _userManager.GetRolesAsync(user)).FirstOrDefault() : null;
+
             return View();
         }
     }

@@ -1,7 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace OrderInsight.Services
 {
@@ -70,7 +69,8 @@ namespace OrderInsight.Services
                 if (string.IsNullOrWhiteSpace(completion))
                     return OpenAIResult.Fail("OpenAI boş bir cevap döndü. Sayfayı yenileyip tekrar deneyin.");
 
-                return OpenAIResult.Ok(CleanHtml(completion));
+                // Cevap sayfaya basılmadan önce temizleniyor (Services/HtmlCleaner)
+                return OpenAIResult.Ok(HtmlCleaner.Clean(completion));
             }
             catch (Exception ex)
             {
@@ -78,18 +78,6 @@ namespace OrderInsight.Services
                 _logger.LogWarning(ex, "OpenAI servisine ulaşılamadı.");
                 return OpenAIResult.Fail("OpenAI servisine ulaşılamadı. İnternet bağlantısını kontrol edip tekrar deneyin.");
             }
-        }
-
-        // Not: Modelden gelen html sayfaya Html.Raw ile basılıyor. Model bazen cevabı ```html bloğuna sarıyor,
-        // ayrıca içine script sızması ihtimaline karşı (prompt injection) tehlikeli kısımları ayıklıyorum.
-        private static string CleanHtml(string html)
-        {
-            html = html.Replace("```html", "").Replace("```", "");
-            html = Regex.Replace(html, @"<\s*(script|style|iframe|object|embed)[^>]*>.*?<\s*/\s*\1\s*>", "", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-            html = Regex.Replace(html, @"<\s*/?\s*(script|style|iframe|object|embed|link|meta)[^>]*>", "", RegexOptions.IgnoreCase);
-            html = Regex.Replace(html, @"\son\w+\s*=\s*(""[^""]*""|'[^']*'|[^\s>]+)", "", RegexOptions.IgnoreCase);
-            html = Regex.Replace(html, @"javascript\s*:", "", RegexOptions.IgnoreCase);
-            return html.Trim();
         }
     }
 

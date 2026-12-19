@@ -1,0 +1,26 @@
+@* Formların üstünde gösterilen başarı / hata kutuları. Controller'lar TempData["Success"], TempData["Error"] ya da ViewBag.Errors dolduruyor. *@
+@{
+    var errors = ViewBag.Errors as List<string>;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (errors != null && errors.Count > 0)
+{
+    <div class="alert alert-danger">
+        <ul class="mb-0 pl-3">
+            @foreach (var error in errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}

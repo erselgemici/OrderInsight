@@ -8,5 +8,8 @@ namespace OrderInsight.Models
         public string Email { get; set; }
         public string Password { get; set; }
         public string ConfirmPassword { get; set; }
+
+        // Yönetici yeni kullanıcı eklerken seçiyor (ilk kullanıcı her zaman Yönetici oluyor)
+        public string? Role { get; set; }
     }
 }

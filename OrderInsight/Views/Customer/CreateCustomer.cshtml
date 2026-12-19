@@ -42,13 +42,20 @@
                             <label>Müşteri Soyadı</label>
                             <input type="text" asp-for="CustomerSurname" class="form-control" />
                             <br />
+                            <label>Cinsiyet</label>
+                            <select asp-for="CustomerGender" class="form-control show-tick">
+                                <option value="">-- Cinsiyet Seçin --</option>
+                                <option value="Kadın">Kadın</option>
+                                <option value="Erkek">Erkek</option>
+                            </select>
+                            <br />
                             <label>Email Adresi</label>
                             <input type="email" asp-for="CustomerEmail" class="form-control" />
                             <br />
                             <label>Müşteri Telefon</label>
                             <input type="tel" asp-for="CustomerPhone" class="form-control" />
                             <br />   
-                            <label>Görsel URL</label>
+                            <label>Görsel URL (boş bırakılırsa cinsiyete uygun hazır bir fotoğraf atanır)</label>
                             <input type="text" asp-for="CustomerImageUrl" class="form-control" />
                             <br />
                             <label>Ülke Bilgisi</label>

@@ -1,0 +1,120 @@
+@model List<UserListItemViewModel>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+<section class="content">
+    <div class="block-header">
+        <div class="row">
+            <div class="col-lg-7 col-md-6 col-sm-12">
+                <h2>
+                    Kullanıcılar
+                    <small class="text-muted">Panele giriş yapabilen kullanıcılar ve rolleri</small>
+                </h2>
+            </div>
+            <div class="col-lg-5 col-md-6 col-sm-12">
+                <ul class="breadcrumb float-md-right">
+                    <li class="breadcrumb-item"><a href="/Dashboard/Index/"><i class="zmdi zmdi-home"></i> Ana Sayfa</a></li>
+                    <li class="breadcrumb-item active">Kullanıcılar</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="container-fluid">
+        <div class="row clearfix">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="body">
+                        @await Html.PartialAsync("_FormMessages")
+
+                        <p class="text-muted">
+                            <strong>Yönetici:</strong> kayıt ekleyebilir, güncelleyebilir, silebilir ve kullanıcıları yönetebilir.
+                            <strong>İzleyici:</strong> sadece görüntüleyebilir.
+                        </p>
+
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Ad Soyad</th>
+                                    <th>Kullanıcı Adı</th>
+                                    <th>E-posta</th>
+                                    <th>Durum</th>
+                                    <th>Rol</th>
+                                    <th>Yeni Şifre Belirle</th>
+                                    <th>Sil</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <th>@item.Id</th>
+                                        <td>@item.FullName @(item.IsCurrentUser ? "(siz)" : "")</td>
+                                        <td>@item.UserName</td>
+                                        <td>@item.Email</td>
+                                        <td>
+                                            @if (item.IsLockedOut)
+                                            {
+                                                <span class="badge badge-danger">Kilitli</span>
+                                            }
+                                            else if (!item.EmailConfirmed)
+                                            {
+                                                <span class="badge badge-warning">E-posta doğrulanmadı</span>
+                                                <form method="post" asp-controller="User" asp-action="ResendConfirmation" asp-route-id="@item.Id" class="m-t-5">
+                                                    <button class="btn btn-default btn-sm">Tekrar Gönder</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-success">Aktif</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @* Rol seçilince form kendiliğinden gönderiliyor *@
+                                            <form method="post" asp-controller="User" asp-action="ChangeRole" asp-route-id="@item.Id">
+                                                <select name="role" class="form-control" onchange="this.form.submit();">
+                                                    @foreach (var role in AppRoles.All)
+                                                    {
+                                                        <option value="@role" selected="@(role == item.Role)">@role</option>
+                                                    }
+                                                </select>
+                                            </form>
+                                        </td>
+                                        <td>
+                                            <form method="post" asp-controller="User" asp-action="ResetPassword" asp-route-id="@item.Id" class="form-inline" onsubmit="return confirm('@item.FullName için yeni şifre belirlenecek. Emin misiniz?');">
+                                                <input type="password" name="newPassword" class="form-control" placeholder="Yeni şifre" autocomplete="new-password" style="width:140px;" />
+                                                <button class="btn btn-warning btn-sm m-l-5">Belirle</button>
+                                            </form>
+                                        </td>
+                                        <td>
+                                            @if (!item.IsCurrentUser)
+                                            {
+                                                <form method="post" asp-controller="User" asp-action="DeleteUser" asp-route-id="@item.Id" onsubmit="return confirm('@item.FullName silinecek. Emin misiniz?');">
+                                                    <button class="btn btn-danger btn-sm">Sil</button>
+                                                </form>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                        <div class="text-center mt-4">
+                            <a href="/Register/Index/" class="btn btn-primary">Yeni Kullanıcı Ekle</a>
+                        </div>
+
+                        @if (ViewBag.MailConfigured != true)
+                        {
+                            <p class="text-muted m-t-15 m-b-0">
+                                <i class="zmdi zmdi-info-outline"></i> Mail sunucusu ayarlı değil: yeni kullanıcılar doğrulanmış sayılıyor ve şifre sıfırlama bu sayfadan yapılıyor.
+                                Ayar yapıldığında doğrulama ve "şifremi unuttum" mailleri gönderilir.
+                            </p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

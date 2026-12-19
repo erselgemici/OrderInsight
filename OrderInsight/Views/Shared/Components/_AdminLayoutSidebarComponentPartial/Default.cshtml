@@ -1,10 +1,10 @@
 <aside id="leftsidebar" class="sidebar">
     <!-- User Info -->
     <div class="user-info">
-        <div class="image"> <img src="/html/assets/images/xs/avatar1.jpg" width="48" height="48" alt="User" /> </div>
+        <div class="image"> <div style="width:48px;height:48px;border-radius:50%;background:#263238;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">@ViewBag.Initials</div> </div>
         <div class="info-container">
             <div class="name" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" role="button">@ViewBag.FullName</div>
-            <div class="email">@ViewBag.UserName</div>
+            <div class="email">@ViewBag.UserName · @ViewBag.Role</div>
         </div>
     </div>
     <!-- #User Info -->
@@ -29,7 +29,8 @@
             <li><a href="/Message/MessageList/"><i class="zmdi zmdi-text-format"></i><span>Mesaj Listesi</span> </a></li>
             <li><a href="/CustomerDetail/Index/"><i class="zmdi zmdi-ticket-star"></i><span>Bireysel Müşteri Analizi</span> </a></li>
             <li><a href="/CustomerReview/CustomerReviewWithOpenAI/"><i class="zmdi zmdi-comments"></i><span>Müşteri Yorum Analizi</span> </a></li>
-            <li><a href="/Register/Index/"><i class="zmdi zmdi-account-add"></i><span>Kullanıcı Ekle</span> </a></li>
+            <li class="admin-only"><a href="/User/Index/"><i class="zmdi zmdi-accounts-list"></i><span>Kullanıcılar</span> </a></li>
+            <li><a href="/Account/ChangePassword/"><i class="zmdi zmdi-key"></i><span>Şifre Değiştir</span> </a></li>
 
            
         </ul>

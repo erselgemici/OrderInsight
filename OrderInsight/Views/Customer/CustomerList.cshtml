@@ -55,11 +55,12 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Müşteri Adı</th>
+                                    <th>Cinsiyet</th>
                                     <th>Şehir - Ülke</th>
                                     <th>Sipariş Analizi</th>
                                     <th>Yorum Analizi</th>
-                                    <th>Sil</th>
-                                    <th>Güncelle</th>
+                                    <th class="admin-only">Sil</th>
+                                    <th class="admin-only">Güncelle</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -67,7 +68,8 @@
                                 {
                                     <tr>
                                         <th>@item.CustomerId</th>
-                                        <td>@item.CustomerName @item.CustomerSurname</td>
+                                        <td><img src="@item.CustomerImageUrl" alt="" style="width:30px;height:30px;border-radius:50%;margin-right:8px;" />@item.CustomerName @item.CustomerSurname</td>
+                                        <td>@item.CustomerGender</td>
                                         <td>@item.CustomerCity - @item.CustomerCountry</td>
                                         <td>
                                             <a href="/CustomerDetail/Index/@item.CustomerId" class="btn btn-info btn-sm">Analiz</a>
@@ -75,12 +77,12 @@
                                         <td>
                                             <a href="/CustomerReview/CustomerReviewWithOpenAI/@item.CustomerId" class="btn btn-warning btn-sm">Yorumlar</a>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <form method="post" asp-controller="Customer" asp-action="DeleteCustomer" asp-route-id="@item.CustomerId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
                                                 <button class="btn btn-danger btn-sm">Sil</button>
                                             </form>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <a href="/Customer/UpdateCustomer/@item.CustomerId" class="btn btn-success btn-sm">Güncelle</a>
                                         </td>
                                     </tr>
@@ -92,7 +94,7 @@
 
 
                         <div class="text-center mt-4">
-                            <a href="/Customer/CreateCustomer/" class="btn btn-primary">Yeni Müşteri Girişi</a>
+                            <a href="/Customer/CreateCustomer/" class="btn btn-primary admin-only">Yeni Müşteri Girişi</a>
                         </div>
 
                     </div>

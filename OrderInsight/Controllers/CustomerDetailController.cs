@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrderInsight.Context;
 using OrderInsight.Entities;
@@ -36,6 +37,7 @@ namespace OrderInsight.Controllers
         // Not: Kayıtlı analizi siler; sayfa yeniden açılınca component analizi OpenAI'dan baştan üretir.
         // type: "Order" (sipariş analizi) ya da "Review" (yorum analizi)
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult RefreshAnalysis(int id, string type)
         {
             var analyses = _context.CustomerAnalyses.Where(x => x.CustomerId == id && x.AnalysisType == type).ToList();

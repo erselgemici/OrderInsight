@@ -280,6 +280,11 @@ namespace OrderInsight.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("CustomerGender")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("CustomerImageUrl")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

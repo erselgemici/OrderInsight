@@ -42,6 +42,10 @@ builder.Services.AddDbContext<OrderInsightContext>(options =>
 builder.Services.AddIdentity<AppUser, AppRole>(options =>
 {
     options.User.RequireUniqueEmail = true;
+
+    // Not: Mail sunucusu ayarlıysa kullanıcı e-postasını doğrulamadan giriş yapamıyor.
+    // Ayarlı değilse doğrulama maili gönderilemeyeceği için bu şartı aramıyorum (yoksa kimse giriş yapamazdı).
+    options.SignIn.RequireConfirmedEmail = !string.IsNullOrWhiteSpace(builder.Configuration["MailSettings:Host"]);
     options.Password.RequiredLength = 8;
 
     // 5 hatalı denemeden sonra hesap 5 dakika kilitlensin (şifre deneme saldırılarına karşı)
@@ -49,13 +53,15 @@ builder.Services.AddIdentity<AppUser, AppRole>(options =>
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
 })
 .AddEntityFrameworkStores<OrderInsightContext>()
+.AddDefaultTokenProviders() // şifre sıfırlama ve e-posta doğrulama bağlantılarındaki tek kullanımlık kodları üretir
 .AddErrorDescriber<TurkishIdentityErrorDescriber>();
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
     // Giriş yapmamış biri bir sayfayı açmaya çalışırsa buraya yönlendiriliyor
     options.LoginPath = "/Login/Index";
-    options.AccessDeniedPath = "/Login/Index";
+    // Giriş yapmış ama yetkisi olmayan biri (ör. İzleyici silmeye çalışırsa) buraya yönlendiriliyor
+    options.AccessDeniedPath = "/Login/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
 });
@@ -64,6 +70,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<OpenAIService>();
+builder.Services.AddScoped<MailService>();
 
 // Not: MLContext'i her istekte yeniden oluşturmak yerine DI'dan alıyorum (Forecast ve Loyalty controller'ları kullanıyor).
 builder.Services.AddScoped<MLContext>();
@@ -83,6 +90,31 @@ using (var scope = app.Services.CreateScope())
     context.Database.SetCommandTimeout(300);
     context.Database.Migrate();
     SeedData.Initialize(context, app.Configuration, logger);
+
+    // Not: Roller veritabanında yoksa oluşturuluyor. Rol sistemi sonradan eklendiği için, daha önce oluşturulmuş
+    // ve henüz rolü olmayan kullanıcıları da Yönetici yapıyorum (yoksa güncellemeden sonra kimse hiçbir şey yapamazdı).
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<AppRole>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+
+    foreach (var roleName in AppRoles.All)
+    {
+        if (!await roleManager.RoleExistsAsync(roleName))
+            await roleManager.CreateAsync(new AppRole { Name = roleName });
+    }
+
+    foreach (var user in userManager.Users.ToList())
+    {
+        if ((await userManager.GetRolesAsync(user)).Count == 0)
+        {
+            await userManager.AddToRoleAsync(user, AppRoles.Admin);
+
+            if (!user.EmailConfirmed)
+            {
+                user.EmailConfirmed = true;
+                await userManager.UpdateAsync(user);
+            }
+        }
+    }
 }
 
 // Configure the HTTP request pipeline.

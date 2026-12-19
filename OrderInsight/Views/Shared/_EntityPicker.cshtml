@@ -1,0 +1,9 @@
+@model EntityPickerViewModel
+
+@* Aramalı seçim kutusu. Görünen kutuya yazılıyor, seçilen kaydın Id'si gizli alanda forma gidiyor (wwwroot/js/entity-picker.js). *@
+<label>@Model.Label</label>
+<div class="entity-picker" data-search-url="@Model.SearchUrl">
+    <input type="hidden" name="@Model.FieldName" value="@Model.SelectedId" />
+    <input type="text" class="form-control entity-picker-text" placeholder="@Model.Placeholder" autocomplete="off" />
+    <div class="entity-picker-results"></div>
+</div>

@@ -39,11 +39,9 @@
                             }
 
                             <input type="hidden" asp-for="ReviewId" />
-                            <label>Müşteri Id</label>
-                            <input type="text" asp-for="CustomerId" class="form-control" />
+                            @await Html.PartialAsync("_EntityPicker", EntityPickerViewModel.Customer(Model?.CustomerId ?? 0))
                             <br />
-                            <label>Ürün Id</label>
-                            <input type="text" asp-for="ProductId" class="form-control" />
+                            @await Html.PartialAsync("_EntityPicker", EntityPickerViewModel.Product(Model?.ProductId ?? 0))
                             <br />
                             <label>Satın Alma Türü</label>
                             <input type="text" asp-for="PurchaseType" class="form-control" />

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrderInsight.Context;
 using OrderInsight.Entities;
@@ -20,12 +21,17 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        // Not: Ekleme, güncelleme ve silme action'ları sadece Yönetici rolüne açık. İzleyici rolündeki kullanıcı listeleri
+        // görebiliyor ama adresi elle yazsa bile bu action'lara giremiyor ("yetkiniz yok" sayfasına düşüyor).
+        // Butonların gizlenmesi sadece görsel kolaylık, asıl kontrol buradaki [Authorize].
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateCategory()
         {
             return View();
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateCategory(Category category)
         {
             // Not: Boş isimle kategori eklenebiliyordu, basit bir kontrol koydum.
@@ -44,6 +50,7 @@ namespace OrderInsight.Controllers
         // tarayıcı ön yüklemesi ya da başka bir sitedeki bir resim etiketi bile kaydı sildirebilir. Bütün silmeleri POST'a çevirdim,
         // listelerdeki "Sil" butonları artık küçük birer form ve silmeden önce onay soruyor.
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult DeleteCategory(int id)
         {
             var value = _context.Categories.Find(id);
@@ -64,6 +71,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateCategory(int id)
         {
             var value = _context.Categories.Find(id);
@@ -74,6 +82,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateCategory(Category category)
         {
             if (string.IsNullOrWhiteSpace(category.CategoryName))

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OrderInsight.Context;
@@ -61,12 +62,14 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateReview()
         {
             return View();
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateReview(Review review)
         {
             var error = ValidateReview(review);
@@ -83,6 +86,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult DeleteReview(int id)
         {
             var value = _context.Reviews.Find(id);
@@ -96,6 +100,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateReview(int id)
         {
             var value = _context.Reviews.Find(id);
@@ -106,6 +111,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateReview(Review review)
         {
             var error = ValidateReview(review);
@@ -130,10 +136,10 @@ namespace OrderInsight.Controllers
         private string? ValidateReview(Review review)
         {
             if (!_context.Customers.Any(x => x.CustomerId == review.CustomerId))
-                return $"{review.CustomerId} numaralı bir müşteri bulunamadı.";
+                return review.CustomerId == 0 ? "Lütfen listeden bir müşteri seçin." : $"{review.CustomerId} numaralı bir müşteri bulunamadı.";
 
             if (!_context.Products.Any(x => x.ProductId == review.ProductId))
-                return $"{review.ProductId} numaralı bir ürün bulunamadı.";
+                return review.ProductId == 0 ? "Lütfen listeden bir ürün seçin." : $"{review.ProductId} numaralı bir ürün bulunamadı.";
 
             if (review.Rating < 1 || review.Rating > 5)
                 return "Skor 1 ile 5 arasında olmalı.";

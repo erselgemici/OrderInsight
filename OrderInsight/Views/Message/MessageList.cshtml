@@ -39,8 +39,8 @@
                                     <th>Durum</th>
                                     <th>Mesaj Tarihi</th>
                                     <th>Mesajı Aç</th>
-                                    <th>Sil</th>
-                                    <th>Güncelle</th>
+                                    <th class="admin-only">Sil</th>
+                                    <th class="admin-only">Güncelle</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -70,12 +70,12 @@
                                                 Mesajı Aç
                                             </button>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <form method="post" asp-controller="Message" asp-action="DeleteMessage" asp-route-id="@item.MessageId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
                                                 <button class="btn btn-danger btn-sm">Sil</button>
                                             </form>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <a href="/Message/UpdateMessage/@item.MessageId" class="btn btn-success btn-sm">Güncelle</a>
                                         </td>
                                     </tr>
@@ -145,7 +145,7 @@
 
 
                         <div class="text-center mt-4">
-                            <a href="/Message/CreateMessage/" class="btn btn-primary">Yeni Örnek Mesaj Girişi</a>
+                            <a href="/Message/CreateMessage/" class="btn btn-primary admin-only">Yeni Örnek Mesaj Girişi</a>
                         </div>
 
 

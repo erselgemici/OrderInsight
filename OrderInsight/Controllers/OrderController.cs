@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OrderInsight.Context;
@@ -39,12 +40,14 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateOrder()
         {
             return View();
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateOrder(Order order)
         {
             var error = ValidateOrder(order);
@@ -67,6 +70,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult DeleteOrder(int id)
         {
             var value = _context.Orders.Find(id);
@@ -80,6 +84,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateOrder(int id)
         {
             var value = _context.Orders.Find(id);
@@ -90,6 +95,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateOrder(Order order)
         {
             var error = ValidateOrder(order);
@@ -124,10 +130,10 @@ namespace OrderInsight.Controllers
         private string? ValidateOrder(Order order)
         {
             if (!_context.Products.Any(x => x.ProductId == order.ProductId))
-                return $"{order.ProductId} numaralı bir ürün bulunamadı.";
+                return order.ProductId == 0 ? "Lütfen listeden bir ürün seçin." : $"{order.ProductId} numaralı bir ürün bulunamadı.";
 
             if (!_context.Customers.Any(x => x.CustomerId == order.CustomerId))
-                return $"{order.CustomerId} numaralı bir müşteri bulunamadı.";
+                return order.CustomerId == 0 ? "Lütfen listeden bir müşteri seçin." : $"{order.CustomerId} numaralı bir müşteri bulunamadı.";
 
             if (order.Quantity < 1)
                 return "Miktar en az 1 olmalı.";

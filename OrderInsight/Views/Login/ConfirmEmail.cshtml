@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "E-posta Doğrulama";
+    Layout = "~/Views/Shared/_AuthLayout.cshtml";
+}
+
+<div class="auth-subtitle">E-posta doğrulama</div>
+
+@if (ViewBag.Confirmed == true)
+{
+    <div class="alert alert-success">E-posta adresiniz doğrulandı. Artık giriş yapabilirsiniz.</div>
+}
+else
+{
+    <div class="alert alert-danger">Bağlantı geçersiz ya da süresi dolmuş. Yöneticinizden doğrulama bağlantısını yeniden göndermesini isteyin.</div>
+}
+
+<a href="/Login/Index/" class="btn-auth" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">Giriş Sayfasına Git</a>

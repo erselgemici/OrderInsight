@@ -16,7 +16,7 @@ else
         <div class="col-md-12">
             <form method="post" asp-controller="CustomerDetail" asp-action="RefreshAnalysis" asp-route-id="@ViewBag.CustomerId" asp-route-type="Order" class="m-b-15">
                 <span class="text-muted">Analiz tarihi: @ViewBag.AnalysisDate.ToString("dd MMM yyyy HH:mm")</span>
-                <button class="btn btn-sm btn-default m-l-10" onclick="return confirm('Analiz yeniden üretilecek. Devam edilsin mi?');">Analizi Yenile</button>
+                <button class="btn btn-sm btn-default m-l-10 admin-only" onclick="return confirm('Analiz yeniden üretilecek. Devam edilsin mi?');">Analizi Yenile</button>
             </form>
         </div>
     </div>

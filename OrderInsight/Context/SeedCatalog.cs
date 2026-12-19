@@ -11,8 +11,12 @@ namespace OrderInsight.Context
             public double Weight { get; set; }      // Toplam sipariş içindeki yaklaşık payı
             public double Growth { get; set; }      // Yıllar içinde payı artıyor mu azalıyor mu (haritadaki değişim oranı farklı çıksın diye)
             public string[] Cities { get; set; }
-            public string[] FirstNames { get; set; }
+            // Not: İsimleri kadın / erkek diye ayrı tutuyorum. Müşterinin cinsiyeti ve profil fotoğrafı isme göre seçiliyor;
+            // önceden isim ve fotoğraf birbirinden bağımsız rastgele seçildiği için kadın ismine erkek fotoğrafı denk gelebiliyordu.
+            public string[] MaleNames { get; set; }
+            public string[] FemaleNames { get; set; }
             public string[] LastNames { get; set; }
+            public string? FemaleSurnameSuffix { get; set; }   // Kadın soyadlarına eklenen ek (varsa)
             public string[] Streets { get; set; }
         }
 
@@ -47,82 +51,126 @@ namespace OrderInsight.Context
         {
             new CountryInfo { Name = "Almanya", PhoneCode = "+49", Weight = 16, Growth = 0.10,
                 Cities = L("Berlin,Hamburg,Münih,Köln,Frankfurt,Stuttgart,Düsseldorf,Dortmund,Leipzig,Bremen"),
-                FirstNames = L("Lukas,Leon,Anna,Lena,Felix,Marie,Jonas,Sophie,Paul,Laura,Maximilian,Julia,Tim,Hannah,Niklas,Lea,Jan,Emma,Moritz,Clara"),
+                MaleNames = L("Lukas,Leon,Felix,Jonas,Paul,Maximilian,Tim,Niklas,Jan,Moritz"),
+                FemaleNames = L("Anna,Lena,Marie,Sophie,Laura,Julia,Hannah,Lea,Emma,Clara"),
                 LastNames = L("Müller,Schmidt,Schneider,Fischer,Weber,Meyer,Wagner,Becker,Schulz,Hoffmann,Koch,Richter,Klein,Wolf,Neumann,Schwarz,Braun,Krüger,Hartmann,Lange"),
                 Streets = L("Hauptstraße,Bahnhofstraße,Gartenstraße,Schulstraße,Lindenweg,Bergstraße") },
 
             new CountryInfo { Name = "Türkiye", PhoneCode = "+90", Weight = 14, Growth = 0.45,
                 Cities = L("İstanbul,Ankara,İzmir,Bursa,Antalya,Adana,Konya,Gaziantep,Kayseri,Eskişehir"),
-                FirstNames = L("Ahmet,Mehmet,Ayşe,Fatma,Emre,Zeynep,Burak,Elif,Can,Selin,Deniz,Ece,Kerem,Merve,Oğuz,Seda,Tolga,Yasemin,Hakan,Gizem"),
+                MaleNames = L("Ahmet,Mehmet,Emre,Burak,Can,Kerem,Oğuz,Tolga,Hakan,Onur"),
+                FemaleNames = L("Ayşe,Fatma,Zeynep,Elif,Selin,Ece,Merve,Seda,Yasemin,Gizem"),
                 LastNames = L("Yılmaz,Kaya,Demir,Şahin,Çelik,Yıldız,Aydın,Öztürk,Arslan,Doğan,Kılıç,Aslan,Çetin,Kara,Koç,Kurt,Özdemir,Polat,Güneş,Aksoy"),
                 Streets = L("Atatürk Caddesi,Cumhuriyet Caddesi,İstiklal Sokak,Gül Sokak,Lale Sokak,Bahar Sokak") },
 
             new CountryInfo { Name = "Fransa", PhoneCode = "+33", Weight = 13, Growth = -0.05,
                 Cities = L("Paris,Marsilya,Lyon,Toulouse,Nice,Nantes,Strazburg,Bordeaux,Lille"),
-                FirstNames = L("Lucas,Hugo,Léa,Chloé,Louis,Camille,Jules,Manon,Arthur,Emma,Nathan,Inès,Théo,Sarah,Paul,Julie,Antoine,Clara,Maxime,Zoé"),
+                MaleNames = L("Lucas,Hugo,Louis,Jules,Arthur,Nathan,Théo,Paul,Antoine,Maxime"),
+                FemaleNames = L("Léa,Chloé,Camille,Manon,Emma,Inès,Sarah,Julie,Clara,Zoé"),
                 LastNames = L("Martin,Bernard,Dubois,Thomas,Robert,Richard,Petit,Durand,Leroy,Moreau,Simon,Laurent,Lefebvre,Michel,Garcia,Roux,Fournier,Girard,Bonnet,Lambert"),
                 Streets = L("Rue de la Paix,Rue Victor Hugo,Avenue de la République,Rue des Fleurs,Rue du Moulin,Rue Pasteur") },
 
             new CountryInfo { Name = "İtalya", PhoneCode = "+39", Weight = 12, Growth = 0.20,
                 Cities = L("Roma,Milano,Napoli,Torino,Floransa,Parma,Bologna,Como,Siena,Verona,Bergamo,Bari,Venedik"),
-                FirstNames = L("Luca,Marco,Giulia,Sofia,Matteo,Chiara,Alessandro,Francesca,Lorenzo,Martina,Andrea,Sara,Davide,Elena,Simone,Alice,Federico,Giorgia,Riccardo,Valentina"),
+                MaleNames = L("Luca,Marco,Matteo,Alessandro,Lorenzo,Andrea,Davide,Simone,Federico,Riccardo"),
+                FemaleNames = L("Giulia,Sofia,Chiara,Francesca,Martina,Sara,Elena,Alice,Giorgia,Valentina"),
                 LastNames = L("Rossi,Russo,Ferrari,Esposito,Bianchi,Romano,Colombo,Ricci,Marino,Greco,Bruno,Gallo,Conti,De Luca,Costa,Giordano,Mancini,Rizzo,Lombardi,Moretti"),
                 Streets = L("Via Roma,Via Garibaldi,Via Dante,Via Mazzini,Corso Italia,Via Verdi") },
 
             new CountryInfo { Name = "İspanya", PhoneCode = "+34", Weight = 10, Growth = 0.30,
                 Cities = L("Madrid,Barselona,Valensiya,Sevilla,Zaragoza,Malaga,Bilbao"),
-                FirstNames = L("Pablo,Lucía,Hugo,María,Daniel,Paula,Alejandro,Sara,Adrián,Carmen,Javier,Laura,Diego,Marta,Carlos,Elena,Sergio,Irene,Álvaro,Claudia"),
+                MaleNames = L("Pablo,Hugo,Daniel,Alejandro,Adrián,Javier,Diego,Carlos,Sergio,Álvaro"),
+                FemaleNames = L("Lucía,María,Paula,Sara,Carmen,Laura,Marta,Elena,Irene,Claudia"),
                 LastNames = L("García,Fernández,González,Rodríguez,López,Martínez,Sánchez,Pérez,Gómez,Martín,Jiménez,Ruiz,Hernández,Díaz,Moreno,Álvarez,Romero,Navarro,Torres,Domínguez"),
                 Streets = L("Calle Mayor,Calle Real,Calle del Sol,Avenida de la Constitución,Calle Nueva,Calle San Juan") },
 
             new CountryInfo { Name = "Hollanda", PhoneCode = "+31", Weight = 8, Growth = 0.05,
                 Cities = L("Amsterdam,Rotterdam,Lahey,Utrecht,Eindhoven,Groningen"),
-                FirstNames = L("Daan,Sem,Emma,Sophie,Lucas,Julia,Finn,Lotte,Bram,Sanne,Thijs,Anna,Lars,Eva,Jesse,Fleur,Ruben,Lisa,Stijn,Noor"),
+                MaleNames = L("Daan,Sem,Lucas,Finn,Bram,Thijs,Lars,Jesse,Ruben,Stijn"),
+                FemaleNames = L("Emma,Sophie,Julia,Lotte,Sanne,Anna,Eva,Fleur,Lisa,Noor"),
                 LastNames = L("de Jong,Jansen,de Vries,van den Berg,van Dijk,Bakker,Janssen,Visser,Smit,Meijer,de Boer,Mulder,de Groot,Bos,Vos,Peters,Hendriks,van Leeuwen,Dekker,Brouwer"),
                 Streets = L("Kerkstraat,Dorpsstraat,Schoolstraat,Molenweg,Stationsweg,Julianastraat") },
 
             new CountryInfo { Name = "Polonya", PhoneCode = "+48", Weight = 7, Growth = 0.60,
                 Cities = L("Varşova,Krakov,Lodz,Wroclaw,Poznan,Gdansk"),
-                FirstNames = L("Jakub,Antoni,Zuzanna,Julia,Szymon,Maja,Jan,Zofia,Filip,Hanna,Kacper,Lena,Michał,Alicja,Wojciech,Maria,Mateusz,Oliwia,Piotr,Natalia"),
+                MaleNames = L("Jakub,Antoni,Szymon,Jan,Filip,Kacper,Michał,Wojciech,Mateusz,Piotr"),
+                FemaleNames = L("Zuzanna,Julia,Maja,Zofia,Hanna,Lena,Alicja,Maria,Oliwia,Natalia"),
                 LastNames = L("Nowak,Kowalski,Wiśniewski,Wójcik,Kowalczyk,Kamiński,Lewandowski,Zieliński,Szymański,Woźniak,Dąbrowski,Kozłowski,Jankowski,Mazur,Kwiatkowski,Krawczyk,Piotrowski,Grabowski,Pawłowski,Michalski"),
                 Streets = L("ulica Polna,ulica Leśna,ulica Słoneczna,ulica Krótka,ulica Szkolna,ulica Ogrodowa") },
 
             new CountryInfo { Name = "Belçika", PhoneCode = "+32", Weight = 5, Growth = -0.15,
                 Cities = L("Brüksel,Anvers,Gent,Brugge,Liège"),
-                FirstNames = L("Noah,Louis,Emma,Louise,Arthur,Olivia,Lucas,Marie,Liam,Elise,Victor,Charlotte,Jules,Camille,Mathis,Julie,Thomas,Laura,Simon,Amélie"),
+                MaleNames = L("Noah,Louis,Arthur,Lucas,Liam,Victor,Jules,Mathis,Thomas,Simon"),
+                FemaleNames = L("Emma,Louise,Olivia,Marie,Elise,Charlotte,Camille,Julie,Laura,Amélie"),
                 LastNames = L("Peeters,Janssens,Maes,Jacobs,Mertens,Willems,Claes,Goossens,Wouters,De Smet,Dubois,Lambert,Dupont,Martin,Simon,Leclercq,Laurent,Desmet,Hermans,Michiels"),
                 Streets = L("Kerkstraat,Stationsstraat,Rue de l'Église,Nieuwstraat,Rue du Centre,Schoolstraat") },
 
             new CountryInfo { Name = "Avusturya", PhoneCode = "+43", Weight = 5, Growth = 0.00,
                 Cities = L("Viyana,Graz,Linz,Salzburg,Innsbruck"),
-                FirstNames = L("Lukas,Anna,Tobias,Lena,David,Sarah,Florian,Katharina,Simon,Laura,Fabian,Julia,Michael,Lisa,Stefan,Hannah,Daniel,Magdalena,Philipp,Johanna"),
+                MaleNames = L("Lukas,Tobias,David,Florian,Simon,Fabian,Michael,Stefan,Daniel,Philipp"),
+                FemaleNames = L("Anna,Lena,Sarah,Katharina,Laura,Julia,Lisa,Hannah,Magdalena,Johanna"),
                 LastNames = L("Gruber,Huber,Bauer,Wagner,Müller,Pichler,Steiner,Moser,Mayer,Hofer,Leitner,Berger,Fuchs,Eder,Fischer,Schmid,Winkler,Weber,Schwarz,Maier"),
                 Streets = L("Hauptstraße,Kirchengasse,Bahnhofstraße,Schulgasse,Feldgasse,Wiener Straße") },
 
             new CountryInfo { Name = "Macaristan", PhoneCode = "+36", Weight = 3, Growth = 0.25,
                 Cities = L("Budapeşte,Debrecen,Szeged,Pécs,Győr"),
-                FirstNames = L("Bence,Máté,Anna,Hanna,Levente,Zsófia,Dávid,Luca,Ádám,Emma,Balázs,Réka,Dániel,Nóra,Gergő,Eszter,Péter,Lilla,Tamás,Dóra"),
+                MaleNames = L("Bence,Máté,Levente,Dávid,Ádám,Balázs,Dániel,Gergő,Péter,Tamás"),
+                FemaleNames = L("Anna,Hanna,Zsófia,Luca,Emma,Réka,Nóra,Eszter,Lilla,Dóra"),
                 LastNames = L("Nagy,Kovács,Tóth,Szabó,Horváth,Varga,Kiss,Molnár,Németh,Farkas,Balogh,Papp,Takács,Juhász,Lakatos,Mészáros,Oláh,Simon,Rácz,Fekete"),
                 Streets = L("Kossuth utca,Petőfi utca,Rákóczi utca,Fő utca,Ady Endre utca,Dózsa György út") },
 
-            new CountryInfo { Name = "Bulgaristan", PhoneCode = "+359", Weight = 3, Growth = 0.40,
+            new CountryInfo { Name = "Bulgaristan", PhoneCode = "+359", FemaleSurnameSuffix = "a", Weight = 3, Growth = 0.40,
                 Cities = L("Sofya,Filibe,Varna,Burgaz"),
-                FirstNames = L("Georgi,Ivan,Maria,Elena,Dimitar,Viktoria,Nikolay,Gergana,Petar,Yoana,Aleksandar,Desislava,Martin,Teodora,Stefan,Kalina,Hristo,Ralitsa,Boris,Simona"),
+                MaleNames = L("Georgi,Ivan,Dimitar,Nikolay,Petar,Aleksandar,Martin,Stefan,Hristo,Boris"),
+                FemaleNames = L("Maria,Elena,Viktoria,Gergana,Yoana,Desislava,Teodora,Kalina,Ralitsa,Simona"),
                 LastNames = L("Ivanov,Georgiev,Dimitrov,Petrov,Nikolov,Hristov,Stoyanov,Todorov,Iliev,Angelov,Kolev,Marinov,Popov,Vasilev,Atanasov,Yordanov,Mihaylov,Kostov,Stefanov,Dimov"),
                 Streets = L("ulitsa Vitosha,ulitsa Rakovski,ulitsa Hristo Botev,ulitsa Vasil Levski,ulitsa Shipka,bulevard Bulgaria") },
 
             new CountryInfo { Name = "Sırbistan", PhoneCode = "+381", Weight = 2, Growth = -0.25,
                 Cities = L("Belgrad,Novi Sad,Niş,Kragujevac"),
-                FirstNames = L("Luka,Stefan,Milica,Ana,Nikola,Jovana,Marko,Teodora,Lazar,Sara,Filip,Katarina,Aleksa,Marija,Vuk,Jelena,Nemanja,Tamara,Uroš,Ivana"),
+                MaleNames = L("Luka,Stefan,Nikola,Marko,Lazar,Filip,Aleksa,Vuk,Nemanja,Uroš"),
+                FemaleNames = L("Milica,Ana,Jovana,Teodora,Sara,Katarina,Marija,Jelena,Tamara,Ivana"),
                 LastNames = L("Jovanović,Petrović,Nikolić,Marković,Đorđević,Stojanović,Ilić,Stanković,Pavlović,Milošević,Popović,Kostić,Simić,Lazić,Ristić,Tomić,Živković,Savić,Mitrović,Todorović"),
                 Streets = L("Ulica Kralja Petra,Ulica Svetog Save,Ulica Vuka Karadžića,Njegoševa ulica,Bulevar Oslobođenja,Ulica Cara Dušana") },
 
             new CountryInfo { Name = "Slovakya", PhoneCode = "+421", Weight = 2, Growth = 0.15,
                 Cities = L("Bratislava,Košice,Prešov,Žilina"),
-                FirstNames = L("Jakub,Samuel,Sofia,Nina,Adam,Ema,Michal,Viktória,Martin,Natália,Tomáš,Kristína,Lukáš,Laura,Peter,Simona,Matej,Zuzana,Filip,Lucia"),
+                MaleNames = L("Jakub,Samuel,Adam,Michal,Martin,Tomáš,Lukáš,Peter,Matej,Filip"),
+                FemaleNames = L("Sofia,Nina,Ema,Viktória,Natália,Kristína,Laura,Simona,Zuzana,Lucia"),
                 LastNames = L("Horváth,Kováč,Varga,Tóth,Nagy,Baláž,Szabó,Molnár,Balog,Lukáč,Novák,Kollár,Polák,Krajčí,Hudák,Oravec,Urban,Šimko,Gajdoš,Bartoš"),
                 Streets = L("Hlavná ulica,Školská ulica,Záhradná ulica,Štúrova ulica,Mierová ulica,Nová ulica") }
         };
+
+        public const string Male = "Erkek";
+        public const string Female = "Kadın";
+
+        // Şablondaki 10 hazır profil fotoğrafının hangileri erkek, hangileri kadın (dosya adı: avatar{numara}.jpg)
+        private static readonly int[] MaleAvatars = { 1, 3, 5, 6, 7, 10 };
+        private static readonly int[] FemaleAvatars = { 2, 4, 8, 9 };
+
+        // Cinsiyete uygun bir profil fotoğrafı döner. "seed" aynı müşteriye hep aynı fotoğraf gelsin diye (ör. müşteri Id'si).
+        public static string GetAvatarUrl(string? gender, int seed)
+        {
+            var avatars = gender == Female ? FemaleAvatars : MaleAvatars;
+            var number = avatars[Math.Abs(seed) % avatars.Length];
+            return $"/html/assets/images/xs/avatar{number}.jpg";
+        }
+
+        // İsimden cinsiyet bulur (cinsiyet bilgisi olmayan eski kayıtları düzeltmek için).
+        // Aynı isim farklı ülkelerde farklı cinsiyette olabiliyor (Luca: İtalya'da erkek, Macaristan'da kadın),
+        // o yüzden önce müşterinin kendi ülkesinin listesine bakıyorum.
+        public static string GuessGender(string? country, string? firstName)
+        {
+            var own = Countries.FirstOrDefault(x => x.Name == country);
+            if (own != null)
+            {
+                if (own.FemaleNames.Contains(firstName)) return Female;
+                if (own.MaleNames.Contains(firstName)) return Male;
+            }
+
+            if (Countries.Any(x => x.FemaleNames.Contains(firstName))) return Female;
+            return Male;
+        }
 
         public static readonly string[] Districts = L("Merkez,Kuzey,Güney,Doğu,Batı,Eski Şehir,Liman,İstasyon,Üniversite,Sanayi");
 

@@ -7,6 +7,7 @@ namespace OrderInsight.Entities
         public string CustomerSurname { get; set; }
         public string CustomerEmail { get; set; }
         public string CustomerPhone { get; set; }
+        public string CustomerGender { get; set; }   // "Kadın" ya da "Erkek"
         public string CustomerImageUrl { get; set; }
         public string CustomerCountry { get; set; }
         public string CustomerCity { get; set; }

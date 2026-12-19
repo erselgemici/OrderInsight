@@ -42,8 +42,8 @@
                                     <th>Stok</th>
                                     <th>Kategori</th>
                                     <th>Menşei Ülke</th>
-                                    <th>Sil</th>
-                                    <th>Güncelle</th>
+                                    <th class="admin-only">Sil</th>
+                                    <th class="admin-only">Güncelle</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -56,12 +56,12 @@
                                         <td>@item.StockQuantity</td>
                                         <td>@item.Category.CategoryName</td>
                                         <td>@item.CountryOfOrigin</td>
-                                        <td>
+                                        <td class="admin-only">
                                             <form method="post" asp-controller="Product" asp-action="DeleteProduct" asp-route-id="@item.ProductId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
                                                 <button class="btn btn-danger btn-sm">Sil</button>
                                             </form>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <a href="/Product/UpdateProduct/@item.ProductId" class="btn btn-success btn-sm">Güncelle</a>
                                         </td>
                                     </tr>
@@ -131,7 +131,7 @@
 
 
                         <div class="text-center mt-4">
-                            <a href="/Product/CreateProduct/" class="btn btn-primary">Yeni Ürün Girişi</a>
+                            <a href="/Product/CreateProduct/" class="btn btn-primary admin-only">Yeni Ürün Girişi</a>
                         </div>
 
                     </div>

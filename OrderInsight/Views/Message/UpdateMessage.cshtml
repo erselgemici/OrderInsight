@@ -37,8 +37,7 @@
                             }
 
                             <input type="hidden" asp-for="MessageId" />
-                            <label>Müşteri Id</label>
-                            <input type="text" asp-for="CustomerId" class="form-control" />
+                            @await Html.PartialAsync("_EntityPicker", EntityPickerViewModel.Customer(Model?.CustomerId ?? 0))
                             <br />
                             <label>Konu</label>
                             <input type="text" asp-for="MessageSubject" class="form-control" />

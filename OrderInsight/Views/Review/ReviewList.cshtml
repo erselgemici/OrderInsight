@@ -38,8 +38,8 @@
                                     <th>Değerlendirme</th>
                                     <th>Yorum Analizi</th>
                                     <th>Yorumu Gör</th>
-                                    <th>Sil</th>
-                                    <th>Güncelle</th>
+                                    <th class="admin-only">Sil</th>
+                                    <th class="admin-only">Güncelle</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -56,12 +56,12 @@
                                                 Yorumu Gör
                                             </button>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <form method="post" asp-controller="Review" asp-action="DeleteReview" asp-route-id="@item.ReviewId" onsubmit="return confirm('Bu kayıt silinecek. Emin misiniz?');">
                                                 <button class="btn btn-danger btn-sm">Sil</button>
                                             </form>
                                         </td>
-                                        <td>
+                                        <td class="admin-only">
                                             <a href="/Review/UpdateReview/@item.ReviewId" class="btn btn-success btn-sm">Güncelle</a>
                                         </td>
                                     </tr>
@@ -131,7 +131,7 @@
 
 
                         <div class="text-center mt-4">
-                            <a href="/Review/CreateReview/" class="btn btn-primary">Yeni Değerlendirme Girişi</a>
+                            <a href="/Review/CreateReview/" class="btn btn-primary admin-only">Yeni Değerlendirme Girişi</a>
                         </div>
 
                     </div>

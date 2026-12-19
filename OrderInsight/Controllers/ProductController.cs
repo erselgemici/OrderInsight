@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -40,7 +41,31 @@ namespace OrderInsight.Controllers
             return View(values);
         }
 
+        // Formlardaki aramalı ürün seçimi buraya istek atıyor (wwwroot/js/entity-picker.js).
+        // term: aranan metin, id: seçili kaydın adını getirmek için. En fazla 10 kayıt dönüyor.
+        public IActionResult Search(string? term, int? id)
+        {
+            var query = _context.Products.AsQueryable();
+
+            if (id != null)
+                query = query.Where(x => x.ProductId == id);
+            else if (!string.IsNullOrWhiteSpace(term))
+                query = query.Where(x => x.ProductName.Contains(term.Trim()));
+            else
+                return Json(Array.Empty<object>());
+
+            var values = query
+                .OrderBy(x => x.ProductName)
+                .Take(10)
+                .Select(x => new { id = x.ProductId, x.ProductName, x.UnitPrice })
+                .ToList()
+                .Select(x => new { x.id, text = $"{x.ProductName} ({x.UnitPrice:N2} €)" });
+
+            return Json(values);
+        }
+
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateProduct()
         {
             LoadCategoryList();
@@ -48,6 +73,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult CreateProduct(Product Product)
         {
             var error = ValidateProduct(Product);
@@ -64,6 +90,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult DeleteProduct(int id)
         {
             var value = _context.Products.Find(id);
@@ -84,6 +111,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateProduct(int id)
         {
             var value = _context.Products.Find(id);
@@ -95,6 +123,7 @@ namespace OrderInsight.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = AppRoles.Admin)]
         public IActionResult UpdateProduct(Product Product)
         {
             var error = ValidateProduct(Product);

@@ -18,6 +18,12 @@ namespace OrderInsight.Services
         public override IdentityError InvalidEmail(string? email) =>
             new IdentityError { Code = nameof(InvalidEmail), Description = "Geçerli bir e-posta adresi girin." };
 
+        public override IdentityError PasswordMismatch() =>
+            new IdentityError { Code = nameof(PasswordMismatch), Description = "Mevcut şifre hatalı." };
+
+        public override IdentityError InvalidToken() =>
+            new IdentityError { Code = nameof(InvalidToken), Description = "Bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin." };
+
         public override IdentityError PasswordTooShort(int length) =>
             new IdentityError { Code = nameof(PasswordTooShort), Description = $"Şifre en az {length} karakter olmalı." };
 
